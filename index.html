@@ -160,12 +160,17 @@ const KARTA = (() => {
 
   // ---------- облако ----------
   let S = null, look = null, boxes = {}, ok = 0, err = "", lookAt = 0;
-  async function call(box, q) {
+  // Счёт трафика. up — записи телефона водителя, down — скачал этот телефон: размер ответов и служебные байты запроса
+  // (на Mac пустой запрос измерен: 316 байт). Точнее браузер не говорит, поэтому на экране «≈».
+  const HEAD = 312, dkey = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); };
+  let net = {};
+  function down(car, n) { const d = net[dkey(Date.now())] || (net[dkey(Date.now())] = {}); d[car] = (d[car] || 0) + n + HEAD; }
+  async function call(box, q, car) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
     try {
       const r = await fetch(S.url + "/park/" + S.park + "/" + box + "/m.json?" + new URLSearchParams(q), { signal: c.signal, cache: "no-store", referrerPolicy: "no-referrer" });
       if (!r.ok) throw Object.assign(Error("облако"), { status: r.status });
-      return (await r.json()) || {};
+      const x = await r.text(); down(car || "", x.length); return JSON.parse(x) || {};
     } finally { clearTimeout(t); }
   }
   /** Номера записей в Firebase начинаются со времени: так берём только нужные дни. */
@@ -197,6 +202,7 @@ const KARTA = (() => {
     const ks = Object.keys(got).sort();
     for (const k of ks) {
       const at = Math.min((got[k].t || 0) / 1000, now());
+      const dk = dkey(got[k].t || 0); b.up[dk] = (b.up[dk] || 0) + JSON.stringify(got[k]).length;
       try { add(b, await unseal(b.key, got[k].c), at, live); } catch (e) { } // испорченная запись не мешает остальным
       if (live) b.last = k;
     }
@@ -208,25 +214,28 @@ const KARTA = (() => {
   }
   let count = 0;
   const say = () => { if (count > PAGE) $("upd").textContent = "Загружаю путь: " + count; };
+  const full = (q) => q.startAfter ? PAGE - 1 : PAGE; // после startAfter Firebase отдаёт на одну запись меньше
   async function pull(id, car, box, key, from) {
     let b = boxes[box];
     if (!b) { b = await get("box:" + box) || { pts: [], last: "", from: 0 }; boxes[box] = b; }
     b.car = car; b.key = key; b.id = id;
+    if (!b.up) { b.up = {}; b.from = 0; b.back = ""; } // прежняя версия трафик не считала: перечитываем день заново
     if (!b.from) { b.from = from; b.last = ""; }
     let n = 0;
     for (;;) { // новое
       const q = { orderBy: '"$key"', limitToFirst: PAGE };
       if (b.last) q.startAfter = JSON.stringify(b.last); else q.startAt = JSON.stringify(idAt(b.from));
-      const k = await take(b, await call(box, q), true); n += k.length; count += k.length; say();
-      if (k.length < PAGE) break;
+      const k = await take(b, await call(box, q, car), true); n += k.length; count += k.length; say();
+      if (k.length < full(q)) break;
     }
     while (from < b.from) { // выбрали более ранний день: дочитываем его
       let a = b.back || "";
       const q = { orderBy: '"$key"', limitToFirst: PAGE, endAt: JSON.stringify(idAt(b.from)) };
-      if (a && b.backFrom === from) q.startAfter = JSON.stringify(a); else q.startAt = JSON.stringify(idAt(from));
-      const k = await take(b, await call(box, q), false); n += k.length; count += k.length; say();
+      if (a && b.backFrom === from) q.startAfter = JSON.stringify(a);
+      else { q.startAt = JSON.stringify(idAt(from)); for (const d in b.up) if (d < dkey(b.from)) delete b.up[d]; }
+      const k = await take(b, await call(box, q, car), false); n += k.length; count += k.length; say();
       b.backFrom = from; b.back = k[k.length - 1] || a;
-      if (k.length < PAGE) { b.from = from; b.back = ""; }
+      if (k.length < full(q)) { b.from = from; b.back = ""; }
     }
     if (n || b.dirty !== from) { tidy(b); b.dirty = from; await put("box:" + box, b).catch(() => { }); }
   }
@@ -251,7 +260,7 @@ const KARTA = (() => {
       } catch (e) {
         err = e.empty ? "Mac ещё не передал список машин" : e.status === 401 || e.status === 403 ? "облако не пускает" : e.status ? "облако ответило ошибкой " + e.status : navigator.onLine === false ? "нет интернета" : "нет связи с облаком";
       }
-    })().finally(() => { going = null; });
+    })().finally(() => { going = null; const old = dkey(Date.now() - 40 * 86400000); for (const d in net) if (d < old) delete net[d]; put("net", net).catch(() => { }); });
     return going;
   }
 
@@ -279,6 +288,10 @@ const KARTA = (() => {
       if (d >= Math.max(25, r[4])) { m += d; an = r; clean.push(r); moved = r[0]; }
     }
     return [m, clean, moved];
+  }
+  function left(rows, clean) {
+    const good = rows.filter((r) => r[4] <= MAX_ACC).map((r) => r[0]); let j = 0;
+    return clean.map((c, i) => { const end = i + 1 < clean.length ? clean[i + 1][0] : Infinity; let t = c[0]; while (j < good.length && good[j] < end) t = Math.max(t, good[j++]); return t; });
   }
   function stops(rows) {
     const p = rows.filter((r) => r[4] <= MAX_ACC), out = [], n = p.length;
@@ -320,6 +333,7 @@ const KARTA = (() => {
       let near = dev && dev.near; const weak = all.filter((r) => r[4] > MAX_ACC && r[4] <= 3000).pop();
       if (weak && (!near || weak[0] > near.ts)) near = { ts: weak[0], lat: weak[1], lon: weak[2], acc: Math.round(weak[4]) };
       if (dev && dev.clock && dev.clock[1] && on && t - dev.clock[0] < 900) o.clock = true;
+      if (o.phones) { const d = dkey(t * 1000); o.net = { up: mine.reduce((s, b) => s + (b.up[d] || 0), 0), down: (net[d] || {})[c.id] || 0 }; }
       const st = !o.phones ? "none" : !on ? "off" : !dev || t - dev.seen > 300 ? "lost" : !last || t - last[0] > (fake ? 60 : 420) ? "nogps" : last[3] >= 5 || o.stand < 90 ? "go" : "stand";
       o.state = st;
       if (st === "nogps" && near && t - near.ts < 600 && !(last && last[0] > near.ts)) o.near = near;
@@ -357,18 +371,20 @@ const KARTA = (() => {
     await tx("readwrite", (s) => s.clear()); try { localStorage.removeItem("dorogi"); } catch (e) { } location.reload();
   };
 
-  const ready = (async () => { S = await get("setup").catch(() => null) || null; if (S) look = await get("look").catch(() => null) || null; if (!S) { open(true); await new Promise(() => { }); } })();
+  const month = () => { const m = dkey(Date.now()).slice(0, 7); let s = 0; for (const d in net) if (d.startsWith(m)) for (const c in net[d]) s += net[d][c]; return s; };
+  const ready = (async () => { S = await get("setup").catch(() => null) || null; if (S) { look = await get("look").catch(() => null) || null; net = await get("net").catch(() => null) || {}; } if (!S) { open(true); await new Promise(() => { }); } })();
   async function api(p) {
     await ready;
     const u = new URL(p, "https://x"), day = u.searchParams.get("day"), [a, z] = bounds(day);
     if (u.pathname === "/api/places") return { places: S.places };
     if (u.pathname === "/api/track") {
       const r = rows(u.searchParams.get("car"), a, z);
-      return { points: track(r)[1].map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), stops: named(stops(r)) };
+      const c = track(r)[1];
+      return { points: c.map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), left: left(r, c), stops: named(stops(r)) };
     }
     await sync(Math.min(a, today()));
     if (!look) return { now: Math.floor(now()), cars: [], cloud: { ok: 0, err } };
-    return { now: Math.floor(now()), cars: overview(day), cloud: { ok, err } };
+    return { now: Math.floor(now()), cars: overview(day), cloud: { ok, err, net: { mdown: month() } } };
   }
   return Object.assign(api, { open: () => ready.then(() => open(false)), test: { unseal, track, stops, idAt } });
 })();
@@ -392,7 +408,7 @@ $("tone").onclick=()=>{light=!light;tone(light);try{localStorage.setItem("karta"
 const api=p=>KARTA(p);
 const col=c=>"var(--"+(isToday()&&c.state!="none"?c.state:"off")+")",warn=c=>c.state=="lost"||c.state=="nogps";
 function word(c){if(!isToday())return "до "+hm(c.last.ts);
- if(c.state=="go")return c.last.speed>=5?c.last.speed+" км/ч":"едет";if(c.state=="stand")return "стоит "+dur(clock-c.last.ts+c.stand);
+ if(c.state=="go")return c.last.speed>=5?c.last.speed+" км/ч":c.v&&c.v.now?"≈ "+kmh(c.v.now):"едет";if(c.state=="stand")return "стоит "+dur(clock-c.last.ts+c.stand);
  return {lost:"нет связи",nogps:(c.fake?"GPS подменяют":"нет GPS")+(c.near?", место примерно":""),off:"не на смене",none:"не подключена"}[c.state]}
 const rings={},at=c=>isToday()&&c.near||c.last; /* примерное место главнее старого точного */
 const shown=()=>cars.filter(c=>(isToday()&&c.phones||c.last)&&(!isToday()||flt=="all"||(flt=="warn"?warn(c):c.state==flt))).sort((a,b)=>isToday()?ORD[a.state]-ORD[b.state]:0);
@@ -419,8 +435,8 @@ function place(c){const p=at(c),live=isToday()&&(c.state=="go"||c.state=="stand"
 function card(c){const d=el("div","car"+(c.id==sel?" on":"")),b=but(null,()=>pick(c.id));d.style.setProperty("--c",col(c));b.dataset.k=c.id;b.setAttribute("aria-expanded",c.id==sel);
  b.append(el("span","no",c.id),el("span","st",word(c)),el("span","md",c.model),el("span","km",c.last?km(c.km):""));if(c.id!=sel&&isToday()&&c.shift&&c.sats)b.append(scale(c.sats));d.append(b);
  if(c.id!=sel)return d;const m=el("div","more"),l=el("dl"),add=(k,v,h)=>{const x=el("div");if(h)x.title=h;x.append(el("dt","",k),el("dd","",v));l.append(x)};
- if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));if(c.max!=null)add("Быстрее всего",c.max+" км/ч");if(c.road)add("Достроено по дорогам",km(c.road),"Здесь от телефона не было точек. Путь взят по дорогам карты, машина могла ехать иначе")}
- if(isToday()&&c.seen)add("Связь",ago(clock-c.seen));if(isToday()&&c.battery!=null&&c.shift)add("Батарея телефона",c.battery+"%");if(isToday()&&c.net){add("С телефона в облако",mb(c.net.up),"Данные этого телефона за сегодня");add("Из облака на карту",mb(c.net.down),"Всё, что карта скачала по этой машине за сегодня, вместе со служебным")}
+ if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));const v=c.v||{},V="Посчитано по расстоянию и времени между точками, на участках от 2 км. Короткий разгон так не виден";if(v.max||c.max)add("Наибольшая скорость",kmh(Math.max(v.max||0,c.max||0)),V);if(v.avg)add("Средняя в пути",kmh(v.avg),"Без остановок от 5 минут");if(v.min)add("Самая медленная",kmh(v.min),V);if(c.road)add("Достроено по дорогам",km(c.road),"Здесь от телефона не было точек. Путь взят по дорогам карты, машина могла ехать иначе")}
+ if(isToday()&&c.seen)add("Связь",ago(clock-c.seen));if(isToday()&&c.battery!=null&&c.shift)add("Батарея телефона",c.battery+"%");if(isToday()&&c.net){add("С телефона в облако",mb(c.net.up),"Данные этого телефона за сегодня");add("Из облака на эту карту","≈\u00a0"+mb(c.net.down),"Всё, что карта скачала по этой машине за сегодня, вместе со служебным")}
  if(!l.children.length)add("Данные","ещё не приходили");
  const L0=trip&&trip.id==c.id?trip.stops:null;if(c.phones||c.last)m.append(place(c));m.append(l);if(isToday()&&c.fake)m.append(el("div","warnc","GPS подменяют: спутники показывают чужое место."+(c.near?" На карте примерное место по вышкам и Wi-Fi.":"")+" Километры сейчас не считаются."));if(isToday()&&c.clock)m.append(el("div","warnc","Часы телефона или GPS сбиты. Время берём с сервера."));if(isToday()&&c.phones&&c.shift)m.append(sky(c.sats,c.state=="go"||c.state=="stand"));
  if(L0){const len=s=>s.last&&isToday()&&c.state=="stand"?clock-s.from:s.to-s.from,h=el("div","sh");h.append("Остановки: "+L0.length,el("span","",L0.length?"стоял "+dur(L0.reduce((x,s)=>x+len(s),0)):"от 5 минут"));m.append(h);
@@ -433,7 +449,7 @@ function draw(){
  const t=isToday(),vis=shown(),act=cars.filter(c=>c.phones),free=cars.filter(c=>t?!c.phones&&!c.last:!c.last),f=document.activeElement&&document.activeElement.dataset.k,out=[];
  $("chips").hidden=!t||!act.length;
  $("chips").replaceChildren(...[["all","Все",act.length],["go","Едут",act.filter(c=>c.state=="go").length,"go"],["stand","Стоят",act.filter(c=>c.state=="stand").length,"stand"],["warn","Без сигнала",act.filter(warn).length,"lost"]].map(([k,n,q,o])=>{const b=but(null,()=>{flt=k;draw()});b.dataset.k="f-"+k;b.setAttribute("aria-pressed",flt==k);if(o&&q)b.style.setProperty("--c","var(--"+o+")");b.append(el("b","",q),n);return b}));
- const nt=(t&&cloudNet)||null;$("net").hidden=!nt;if(nt)$("net").textContent="Облако за месяц: с телефонов "+mb(nt.mup)+", на карту "+mb(nt.mdown)+" из 10\u00a0ГБ";
+ const nt=(t&&cloudNet)||null;$("net").hidden=!nt;if(nt)$("net").textContent="Этот телефон скачал из облака за месяц: ≈\u00a0"+mb(nt.mdown)+" из общих 10\u00a0ГБ";
  $("sum").replaceChildren((t?"Сегодня все машины проехали ":"За этот день проехали "),el("b","",km(Math.round(cars.reduce((s,c)=>s+c.km,0)*10)/10)));
  $("sum").hidden=!cars.some(c=>c.last);$("today").disabled=$("next").disabled=t;
  if(cars.length&&!act.length&&t)out.push(el("div","nil","Ни один телефон не подключён. Подключить его можно на карте Mac."));
@@ -469,8 +485,17 @@ async function roadRun(){ROAD.run=true;try{while(ROAD.q.size&&Date.now()>=ROAD.w
 let againT=0;function again(){clearTimeout(againT);againT=setTimeout(()=>busy?again():load(),ROAD.q.size?4000:300)}
 /* Сколько добавить к прямой: [лишние метры, всего уложено на дороги] */
 function roadSum(p){let x=0,all=0;p.forEach((b,i)=>{const a=p[i-1],d=a&&gap(a,b),v=d&&road(a,b,d);if(v){x+=Math.max(0,v[0]-d);all+=Math.max(v[0],d)}});return[x,all]}
-async function roadKm(d){for(const c of cars){if(!c.last||c.km<=0)continue;const k=c.id+d,s=c.last.ts+"/"+c.km;if(ROAD.sig[k]!=s){try{const p=(await api("/api/track?car="+encodeURIComponent(c.id)+"&day="+d)).points;ROAD.sig[k]=s;ROAD.pts={...ROAD.pts,[k]:p}}catch(e){continue}}
-  const [x,all]=roadSum(ROAD.pts[k]);c.km=Math.round((c.km+x/1000)*10)/10;c.road=Math.round(all/100)/10}}
+/* Скорость по пройденному пути: без спутников телефон её не сообщает. Место бывает с ошибкой до 60 м, поэтому берём участки от 2 км
+   (для «сейчас» от 1 км), иначе ошибка превратится в лишнюю скорость. left — когда машину последний раз видели на этой точке */
+const kmh=x=>x+"\u00a0км/ч";
+function speeds(r){const p=r.points,run=[[]];let D=0,T=0;
+ p.forEach((b,i)=>{const a=p[i-1];if(!a)return;const from=r.left&&r.left[i-1]||a[0],d=metres(a,b),v=gap(a,b)&&ROAD.mem.get(roadKey(a,b)),m=v&&v[0]?Math.max(v[0],d):d;let t=b[0]-from;
+  r.stops.forEach(s=>{t-=Math.max(0,Math.min(b[0],s.to)-Math.max(from,s.from))});
+  if(a[4]!=b[4]||t<10||m/t*3.6<5||m/t*3.6>170){run.push([]);return}D+=m;T+=t;run[run.length-1].push([m,t])});
+ const part=(s,i,step,min)=>{let m=0,t=0;for(;i>=0&&i<s.length;i+=step){m+=s[i][0];t+=s[i][1];if(m>=min&&t>=60)return[m/t*3.6,t]}return null},all=run.flatMap(s=>s.map((_,i)=>part(s,i,1,2000)).filter(Boolean)),slow=all.filter(x=>x[1]<=600),s=run[run.length-1],n=part(s,s.length-1,-1,1000);
+ return{max:all.length?Math.round(Math.max(...all.map(x=>x[0]))):0,min:slow.length?Math.round(Math.min(...slow.map(x=>x[0]))):0,avg:D>=2000?Math.round(D/T*3.6):0,now:n&&n[1]<=300?Math.round(n[0]):0}}
+async function roadKm(d){for(const c of cars){if(!c.last||c.km<=0)continue;const k=c.id+d,s=c.last.ts+"/"+c.km;if(ROAD.sig[k]!=s){try{const p=await api("/api/track?car="+encodeURIComponent(c.id)+"&day="+d);ROAD.sig[k]=s;ROAD.pts={...ROAD.pts,[k]:p}}catch(e){continue}}
+  const [x,all]=roadSum(ROAD.pts[k].points);c.v=speeds(ROAD.pts[k]);if(clock-c.last.ts>180)c.v.now=0;c.km=Math.round((c.km+x/1000)*10)/10;c.road=Math.round(all/100)/10}}
 async function path(z){if(!sel){clear();trip=null;return}
  const id=sel,d=$("day").value,r=await api("/api/track?car="+encodeURIComponent(id)+"&day="+d);if(id!=sel||d!=$("day").value)return;
  const p=r.points,was=JSON.stringify(trip);trip={id,from:p.length?p[0][0]:0,stops:r.stops};if(was!=JSON.stringify(trip))draw();if(!map)return;
@@ -499,7 +524,7 @@ async function places(){if(!map)return;let r;try{r=(await api("/api/places")).pl
 $("who_").onclick=()=>{showP=!showP;people();try{localStorage.setItem("klienty",showP?"1":"0")}catch(e){}};
 let busy=false;
 let cloudNet=null;const mb=b=>{const f=(x,u)=>x.toLocaleString("ru",{maximumFractionDigits:x<10?1:0})+"\u00a0"+u;return b<1e6?f(b/1e3,"КБ"):b<1e9?f(b/1e6,"МБ"):f(b/1e9,"ГБ")};
-async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;await roadKm(d);if(d!=$("day").value)return;clock=r.now;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
+async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;await roadKm(d);if(d!=$("day").value)return;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
  catch(e){$("upd").textContent="Не получилось обновить";err("Не получилось посчитать путь. Закройте карту и откройте снова.")}finally{busy=false}}
 function go(v){$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
 const shift=n=>{const d=new Date($("day").value+"T12:00");d.setDate(d.getDate()+n);go(iso(d))};
