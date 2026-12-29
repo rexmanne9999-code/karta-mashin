@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src https://*.firebasedatabase.app; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src https://*.firebasedatabase.app https://router.project-osrm.org; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
 <title>Карта машин</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0f182a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Карта машин">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
@@ -62,7 +62,7 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
  .tools .w{display:none}.tools button{padding:0;width:44px;min-height:44px}.top,#list{padding-left:12px;padding-right:12px}.day button,.day input{min-height:44px}#list,aside{overflow:visible}aside{display:block;overflow:auto}}
 .place{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}.place b{display:block;font-size:17px}.place.no b{color:var(--nogps)}.place span{display:block;white-space:normal;margin-top:3px;font-size:14px;color:var(--ink2)}.place div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}.place code{flex:1 1 auto;font:600 15px/1.3 inherit;font-family:inherit;color:var(--ink);user-select:all;white-space:nowrap}.place button{min-height:44px;font-size:14px;white-space:nowrap}
 .warnc{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--nogps);border:1px solid var(--nogps)}
-#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
+#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
 <symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
 <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
@@ -85,7 +85,7 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
 <div class="btns"><button class="main" id="again" hidden>Новый квадратик</button><button id="c2">Закрыть</button></div></div></dialog>
 <dialog id="cut" aria-labelledby="ch"><h2 id="ch"></h2><p>Место этой машины больше не будет приходить. Уже записанный путь останется. Чтобы вернуть слежение, понадобится новый квадратик.</p><div class="btns"><button id="no">Отмена</button><button class="bad" id="yes">Отключить</button></div></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<dialog id="setup" aria-labelledby="st_h"><h2 id="st_h"></h2><p id="st_icon"><b>Сначала добавьте значок:</b> «Поделиться» → «На экран „Домой“». Потом откройте карту со значка и выберите файл там: у значка своя память.</p><p id="st_t"></p><p id="st_err" role="alert"></p><input type="file" id="st_file" hidden><div class="btns"><button class="main" id="st_pick">Выбрать файл</button><button id="st_no">Закрыть</button><button class="bad" id="st_del">Стереть карту с этого телефона</button></div></dialog>
+<dialog id="setup" aria-labelledby="st_h"><h2 id="st_h"></h2><p id="st_icon"><b>Сначала добавьте значок:</b> <span id="st_how"></span> Потом откройте карту со значка и выберите файл там: у значка своя память.</p><p id="st_t"></p><p id="st_err" role="alert"></p><input type="file" id="st_file" hidden><div class="btns"><button class="main" id="st_pick">Выбрать файл</button><button id="st_no">Закрыть</button><button class="bad" id="st_del">Стереть карту с этого телефона</button></div></dialog>
 <script>
 /* Карта для iPhone: вместо программы на Mac данные берёт прямо из облака, расшифровывает и считает сама.
    Ключ и клиенты приходят файлом с Mac и лежат только в этом телефоне. В коде их нет.
@@ -335,9 +335,10 @@ const KARTA = (() => {
   const D = $("setup");
   function open(first) {
     $("st_no").hidden = first; $("st_del").hidden = first; $("st_err").textContent = "";
-    $("st_h").textContent = first ? "Карта на iPhone" : "Настройки карты";
+    $("st_h").textContent = first ? "Карта машин" : "Настройки карты";
     $("st_t").textContent = first ? "Выберите файл karta_iphone.json, который пришёл с Mac. В нём клиенты и ключ, он останется только в этом телефоне." : "Клиентов в карте: " + S.places.filter((p) => p[2] !== "База").length + ". Чтобы обновить их, выберите новый файл karta_iphone.json с Mac.";
-    $("st_icon").hidden = !first || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || !/iPhone|iPad/.test(navigator.userAgent);
+    $("st_icon").hidden = !first || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || !/iPhone|iPad|Android/.test(navigator.userAgent);
+    $("st_how").textContent = /Android/.test(navigator.userAgent) ? "меню ⋮ → «Добавить на главный экран»." : "«Поделиться» → «На экран „Домой“».";
     if (!D.open) D.showModal();
   }
   D.addEventListener("cancel", (e) => { if (!S) e.preventDefault(); });
@@ -353,7 +354,7 @@ const KARTA = (() => {
   let sure = 0;
   $("st_del").onclick = async () => {
     if (Date.now() - sure > 5000) { sure = Date.now(); $("st_del").textContent = "Точно стереть? Нажмите ещё раз"; setTimeout(() => { $("st_del").textContent = "Стереть карту с этого телефона"; }, 5000); return; }
-    await tx("readwrite", (s) => s.clear()); location.reload();
+    await tx("readwrite", (s) => s.clear()); try { localStorage.removeItem("dorogi"); } catch (e) { } location.reload();
   };
 
   const ready = (async () => { S = await get("setup").catch(() => null) || null; if (S) look = await get("look").catch(() => null) || null; if (!S) { open(true); await new Promise(() => { }); } })();
@@ -418,7 +419,7 @@ function place(c){const p=at(c),live=isToday()&&(c.state=="go"||c.state=="stand"
 function card(c){const d=el("div","car"+(c.id==sel?" on":"")),b=but(null,()=>pick(c.id));d.style.setProperty("--c",col(c));b.dataset.k=c.id;b.setAttribute("aria-expanded",c.id==sel);
  b.append(el("span","no",c.id),el("span","st",word(c)),el("span","md",c.model),el("span","km",c.last?km(c.km):""));if(c.id!=sel&&isToday()&&c.shift&&c.sats)b.append(scale(c.sats));d.append(b);
  if(c.id!=sel)return d;const m=el("div","more"),l=el("dl"),add=(k,v,h)=>{const x=el("div");if(h)x.title=h;x.append(el("dt","",k),el("dd","",v));l.append(x)};
- if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));if(c.max!=null)add("Быстрее всего",c.max+" км/ч")}
+ if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));if(c.max!=null)add("Быстрее всего",c.max+" км/ч");if(c.road)add("Достроено по дорогам",km(c.road),"Здесь от телефона не было точек. Путь взят по дорогам карты, машина могла ехать иначе")}
  if(isToday()&&c.seen)add("Связь",ago(clock-c.seen));if(isToday()&&c.battery!=null&&c.shift)add("Батарея телефона",c.battery+"%");if(isToday()&&c.net){add("С телефона в облако",mb(c.net.up),"Данные этого телефона за сегодня");add("Из облака на карту",mb(c.net.down),"Всё, что карта скачала по этой машине за сегодня, вместе со служебным")}
  if(!l.children.length)add("Данные","ещё не приходили");
  const L0=trip&&trip.id==c.id?trip.stops:null;if(c.phones||c.last)m.append(place(c));m.append(l);if(isToday()&&c.fake)m.append(el("div","warnc","GPS подменяют: спутники показывают чужое место."+(c.near?" На карте примерное место по вышкам и Wi-Fi.":"")+" Километры сейчас не считаются."));if(isToday()&&c.clock)m.append(el("div","warnc","Часы телефона или GPS сбиты. Время берём с сервера."));if(isToday()&&c.phones&&c.shift)m.append(sky(c.sats,c.state=="go"||c.state=="stand"));
@@ -449,11 +450,32 @@ function draw(){
 function fit(b,z){const w=$("map").clientWidth<560;map.fitBounds(b,{paddingTopLeft:[w?36:70,70],paddingBottomRight:[w?170:210,50],maxZoom:z})}
 $("all").onclick=()=>{const p=shown().filter(at).map(c=>[at(c).lat,at(c).lon]);if(p.length)fit(p,13)};
 function clear(){if(line)line.remove();if(start)start.remove();marks.forEach(x=>x.remove());marks=[];line=start=null}
+/* Длинные отрезки без точек укладываем на дороги (OSRM). Туда уходят только две координаты концов отрезка: ни машины, ни времени, ни клиентов.
+   Нет ответа — остаётся прямая линия. Ответы помним в браузере, чтобы не спрашивать дважды; просим не чаще раза в секунду, как требует бесплатный сервер. */
+const ROAD={min:500,url:"https://router.project-osrm.org/route/v1/driving/",mem:new Map(),q:new Map(),run:false,wait:0,extra:{},sig:{}};
+try{JSON.parse(localStorage.getItem("dorogi")||"[]").forEach(([k,v])=>ROAD.mem.set(k,v))}catch(e){}
+function roadSave(){let a=[...ROAD.mem].slice(-400),s=JSON.stringify(a);while(s.length>2e6&&a.length){a=a.slice(Math.ceil(a.length/4));s=JSON.stringify(a)}try{localStorage.setItem("dorogi",s)}catch(e){}}
+function metres(a,b){const r=Math.PI/180,h=Math.sin((b[1]-a[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((b[2]-a[2])*r/2)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(h)))}
+const roadKey=(a,b)=>[a[2],a[1]].map(x=>x.toFixed(5)).join()+";"+[b[2],b[1]].map(x=>x.toFixed(5)).join();
+/* Отрезок, который надо уложить на дорогу. Скачок быстрее 170 км/ч в километры не входит, его не трогаем */
+const gap=(a,b)=>{if(a[4]!=b[4])return 0;const d=metres(a,b);return d>ROAD.min&&d/Math.max(1,b[0]-a[0])*3.6<=170?d:0};
+function road(a,b,d){const k=roadKey(a,b),v=ROAD.mem.get(k);if(v)return v[0]?v:null;ROAD.q.set(k,[d,Math.max(1,b[0]-a[0])]);if(!ROAD.run)roadRun();return null}
+async function roadRun(){ROAD.run=true;try{while(ROAD.q.size&&Date.now()>=ROAD.wait){const [k,[d,t]]=ROAD.q.entries().next().value;ROAD.q.delete(k);const c=new AbortController(),w=setTimeout(()=>c.abort(),10000);
+  try{const r=await fetch(ROAD.url+k+"?overview=full&geometries=geojson",{signal:c.signal,credentials:"omit",referrerPolicy:"no-referrer"}),j=await r.json();
+   if(j.code=="Ok"){const x=j.routes[0],m=x.distance,fine=m>0&&m<=d*3+1000&&m/t*3.6<=170&&j.waypoints.every(p=>p.distance<=500);ROAD.mem.set(k,fine?[Math.round(m),x.geometry.coordinates.map(p=>[+p[1].toFixed(5),+p[0].toFixed(5)])]:[0]);roadSave();again()}
+   else if(j.code=="NoRoute"||j.code=="NoSegment"){ROAD.mem.set(k,[0]);roadSave()}else throw Error(j.code)}
+  catch(e){ROAD.wait=Date.now()+3e5;ROAD.q.clear()}finally{clearTimeout(w)}
+  await new Promise(r=>setTimeout(r,1100))}}finally{ROAD.run=false}}
+let againT=0;function again(){clearTimeout(againT);againT=setTimeout(()=>busy?again():load(),ROAD.q.size?4000:300)}
+/* Сколько добавить к прямой: [лишние метры, всего уложено на дороги] */
+function roadSum(p){let x=0,all=0;p.forEach((b,i)=>{const a=p[i-1],d=a&&gap(a,b),v=d&&road(a,b,d);if(v){x+=Math.max(0,v[0]-d);all+=Math.max(v[0],d)}});return[x,all]}
+async function roadKm(d){for(const c of cars){if(!c.last||c.km<=0)continue;const k=c.id+d,s=c.last.ts+"/"+c.km;if(ROAD.sig[k]!=s){try{const p=(await api("/api/track?car="+encodeURIComponent(c.id)+"&day="+d)).points;ROAD.sig[k]=s;ROAD.pts={...ROAD.pts,[k]:p}}catch(e){continue}}
+  const [x,all]=roadSum(ROAD.pts[k]);c.km=Math.round((c.km+x/1000)*10)/10;c.road=Math.round(all/100)/10}}
 async function path(z){if(!sel){clear();trip=null;return}
  const id=sel,d=$("day").value,r=await api("/api/track?car="+encodeURIComponent(id)+"&day="+d);if(id!=sel||d!=$("day").value)return;
  const p=r.points,was=JSON.stringify(trip);trip={id,from:p.length?p[0][0]:0,stops:r.stops};if(was!=JSON.stringify(trip))draw();if(!map)return;
- const seg=[];p.forEach((q,i)=>{if(!i||q[4]!=p[i-1][4])seg.push([]);seg[seg.length-1].push([q[1],q[2]])});
- clear();if(!p.length)return;line=L.polyline(seg,{color:"#22d3ee",weight:5,opacity:.9}).addTo(map);
+ const seg=[],put=[];p.forEach((q,i)=>{const a=p[i-1],d=a&&gap(a,q),v=d&&road(a,q,d);if(v)put.push([[a[1],a[2]],...v[1],[q[1],q[2]]]);if(!i||v||q[4]!=a[4])seg.push([]);seg[seg.length-1].push([q[1],q[2]])});
+ clear();if(!p.length)return;const st={color:"#22d3ee",weight:5,opacity:.9};line=L.featureGroup([L.polyline(put,{...st,opacity:.6}),L.polyline(seg,st)]).addTo(map);
  start=L.marker([p[0][1],p[0][2]],{icon:L.divIcon({className:"a",iconSize:[14,14]}),keyboard:false}).bindTooltip("Начало, "+hm(p[0][0])).addTo(map);
  marks=r.stops.map((s,i)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:"",html:el("div","num",i+1),iconSize:[24,24]}),keyboard:false}).bindTooltip((s.name||"Остановка")+", "+hm(s.from)+"–"+hm(s.to)).addTo(map));
  if(z)fit(line.getBounds(),16)}
@@ -477,7 +499,7 @@ async function places(){if(!map)return;let r;try{r=(await api("/api/places")).pl
 $("who_").onclick=()=>{showP=!showP;people();try{localStorage.setItem("klienty",showP?"1":"0")}catch(e){}};
 let busy=false;
 let cloudNet=null;const mb=b=>{const f=(x,u)=>x.toLocaleString("ru",{maximumFractionDigits:x<10?1:0})+"\u00a0"+u;return b<1e6?f(b/1e3,"КБ"):b<1e9?f(b/1e6,"МБ"):f(b/1e9,"ГБ")};
-async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
+async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;await roadKm(d);if(d!=$("day").value)return;clock=r.now;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
  catch(e){$("upd").textContent="Не получилось обновить";err("Не получилось посчитать путь. Закройте карту и откройте снова.")}finally{busy=false}}
 function go(v){$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
 const shift=n=>{const d=new Date($("day").value+"T12:00");d.setDate(d.getDate()+n);go(iso(d))};
