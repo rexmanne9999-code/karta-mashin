@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src https://*.firebasedatabase.app; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<title>Карта машин</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0f182a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Карта машин">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+/* Цвет только по смыслу: зелёный — едет и главная кнопка, синий — стоит, оранжевый — нет GPS, красный — нет связи, бирюзовый — выбранное */
+:root{--bg:#0b1120;--panel:#0f182a;--card:#162136;--field:#0f1a2c;--line:rgba(255,255,255,.09);--ink:#f8fafc;--ink2:#cbd5e1;--mut:#94a3b8;--cyan:#22d3ee;
+ --go:#22c55e;--stand:#60a5fa;--lost:#f87171;--nogps:#fb923c;--off:#94a3b8;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg)}
+body{font:15px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);display:grid;grid-template:auto minmax(0,1fr)/372px minmax(0,1fr)}
+[hidden]{display:none!important}svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;white-space:nowrap}
+button:hover{background:rgba(255,255,255,.1)}button.main{background:var(--go);border-color:var(--go);color:#052e13;font-weight:600}button.main:hover{background:#4ade80}
+button.ico{padding:0;width:40px}button.bad{color:#fecaca;border-color:rgba(248,113,113,.4)}
+button:disabled{background:rgba(255,255,255,.05);border-color:var(--line);color:#7b8ba1;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:11px;background:#1e4e8c;display:grid;place-items:center;flex:none}.logo svg{width:24px;height:24px}
+.ttl{flex:1;min-width:0}h1{font-size:18px;line-height:1.25;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#upd{font-size:13px;color:var(--mut);white-space:nowrap}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);
+ background:linear-gradient(rgba(34,211,238,.035) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(34,211,238,.035) 1px,transparent 1px) 0 0/24px 24px,var(--panel)}
+.top{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.day{display:flex;gap:6px}.day input{flex:1;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.chips button{flex-direction:column;gap:0;min-height:52px;padding:4px 2px;font-size:13px;color:var(--ink2)}.chips b{font-size:18px;line-height:1.2;color:var(--c,var(--ink))}
+.chips button[aria-pressed=true]{border-color:var(--cyan);background:rgba(34,211,238,.1)}
+#sum{margin-top:10px;color:var(--ink2);font-size:14px}#sum b{color:var(--ink);white-space:nowrap}
+#list{overflow:auto;flex:1;padding:10px 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.car{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}.car.on{border-color:var(--cyan)}
+.car>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;width:100%;padding:11px 13px;text-align:left;border:0;border-radius:0;background:none;white-space:normal}
+.car>button:hover{background:rgba(255,255,255,.04)}.car>button:focus-visible{outline-offset:-3px;border-radius:12px}
+.no{font-size:17px;font-weight:650;white-space:nowrap}.md{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{justify-self:end;display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.st:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}.km{text-align:right;font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.more{padding:0 13px 13px}.more dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:0 0 12px;padding-top:11px;border-top:1px solid var(--line)}
+dt{color:var(--mut);font-size:13px}dd{margin:0;font-weight:600;white-space:nowrap}.more .acts{display:flex;gap:8px}.more .acts button{flex:1;padding:0 8px;font-size:14px}
+.sh{display:flex;justify-content:space-between;gap:8px;font-weight:600;padding-top:11px;border-top:1px solid var(--line)}.sh span{color:var(--mut);font-weight:400;font-size:13px;white-space:nowrap}
+.stops{margin:6px 0 12px;padding:0;list-style:none}.stops li{margin:0}.stops button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 9px;width:100%;min-height:44px;padding:6px 8px;margin-top:5px;text-align:left;white-space:normal;align-items:center}
+.num{width:24px;height:24px;border-radius:50%;background:#0b1120;border:2px solid var(--stand);color:#dbeafe;font:600 12px/20px -apple-system,"Segoe UI",sans-serif;text-align:center}.stops .t{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stops small{display:block;color:var(--mut);font-size:13px}.stops .d{font-size:14px;font-weight:600;white-space:nowrap}
+.sky{margin:0 0 12px}.sky,.scale{--on:#22e06b;--ear:#4cc2ff}.scale{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}.scale i{height:28px;border-radius:4px;background:rgba(255,255,255,.08)}.scale i.h{background:var(--ear)}.scale i.u,.bars i.u{background:var(--on);box-shadow:0 0 8px #22e06b88}.sky .scale{margin-top:8px}.car button .scale{grid-column:1/-1;width:100%;margin-top:6px;gap:3px}.car button .scale i{height:8px;border-radius:2px;box-shadow:none}.sky .key{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--ink2)}.key b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--ear)}.key b.u{background:var(--on)}.bars{display:flex;align-items:flex-end;gap:2px;height:62px;padding-top:8px;margin-top:4px}.bars i{flex:1;max-width:12px;min-width:2px;border-radius:2px 2px 0 0;background:var(--ear)}.sky small{display:block;margin-top:4px;color:var(--mut);font-size:12px}
+details summary{padding:12px 2px;color:var(--ink2);cursor:pointer;font-weight:600}
+.free{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.free div{flex:1;min-width:0}.free .no{font-size:15px;color:var(--ink2)}.free button{font-size:14px}
+.how{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}.how h2{font-size:16px;margin:0 0 8px}ol{margin:0;padding-left:20px;color:var(--ink2)}li{margin:0 0 6px}li::marker{color:var(--cyan)}
+.how button{width:100%;margin-top:8px}.nil{color:var(--mut);padding:10px 2px}
+.box{position:relative;min-height:0;min-width:0}#map{height:100%;background:#1a2332}.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(1.35) contrast(.85) saturate(.35)}
+.leaflet-container{font:inherit}.leaflet-bar a,.leaflet-bar a:hover{background:var(--card);color:var(--ink);border-color:var(--line);width:36px;height:36px;line-height:36px}.leaflet-bar a.leaflet-disabled{color:#64748b;background:var(--card)}
+.leaflet-container .leaflet-control-attribution{background:rgba(11,17,32,.8);color:var(--ink2);font-size:12px}.leaflet-container .leaflet-control-attribution a{color:#7dd3fc}
+.tools{position:absolute;z-index:900;right:12px;top:12px;display:flex;gap:8px}.tools button{background:var(--card)}.tools button:hover{background:#22304b}.tools button[aria-pressed=true]{border-color:var(--cyan)}
+.base{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--ink);color:#0b1120;border:2px solid #0b1120}.leaflet-tooltip.nm{padding:2px 6px;font-size:12px;box-shadow:none;opacity:.92!important}.leaflet-tooltip.nm:before{display:none}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0b1120;color:var(--ink)}.leaflet-popup-content{font-size:14px;line-height:1.4;margin:12px 34px 12px 14px}.leaflet-container a.call{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;margin-top:10px;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;font-weight:600;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}.leaflet-container a.call:hover{background:#3b76f0}@media(max-width:760px){.leaflet-popup-content .tip{display:none}}.msgs{display:flex;gap:6px;margin-top:8px}.leaflet-container a.msg{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 9px;border-radius:10px;border:1px solid #33415a;color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}.leaflet-container a.msg:hover{background:#22304b}.chk{width:fit-content;margin-top:8px;padding:2px 9px;border-radius:20px;font-size:13px;color:#fbbf24;background:rgba(251,191,36,.14)}.leaflet-popup-content .nt{margin-top:8px;color:var(--mut)}.leaflet-popup-content small{color:var(--mut);font-size:13px}.leaflet-container a.leaflet-popup-close-button{width:32px;height:32px;line-height:32px;color:var(--ink2)}
+#err{position:absolute;z-index:1000;left:12px;right:12px;bottom:32px;margin:auto;width:fit-content;background:#7f1d1d;border:1px solid #f87171;padding:10px 16px;border-radius:10px}
+.pin{display:flex;align-items:center;transform:translate(-11px,-50%);width:max-content}.pin i{width:22px;height:22px;border-radius:50%;background:var(--c);border:3px solid #0b1120;box-shadow:0 0 0 2px var(--c)}
+.pin span{margin-left:7px;background:#0b1120;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}.pin.on span{border-color:var(--cyan)}
+.a{width:14px;height:14px;border-radius:50%;background:#0b1120;border:3px solid var(--cyan)}.leaflet-tooltip{background:#0b1120;color:var(--ink);border-color:var(--line)}
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(500px,calc(100vw - 24px));background:#131d31;color:var(--ink)}dialog::backdrop{background:rgba(3,7,14,.7)}
+dialog h2{margin:0 0 14px;font-size:19px}dialog p{margin:0 0 14px;color:var(--ink2)}label,.lb{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
+dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);margin-bottom:16px}select option{background:#0f1a2c}
+.big{font:700 clamp(18px,5.6vw,24px)/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:14px;user-select:all;white-space:nowrap}
+.btns{display:flex;gap:8px;justify-content:flex-end}.qr{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-bottom:14px}#qr{width:210px;background:#fff;border-radius:12px;padding:14px;transition:opacity .2s}#qr svg{display:block;width:100%;height:auto}#qr.old{opacity:.12}.qr ol{margin:0;padding-left:20px;color:var(--ink2);line-height:1.45}.qr li+li{margin-top:8px}.qc{font-size:20px;font-weight:700;margin-bottom:8px;white-space:nowrap}#hand{margin-bottom:14px}#hand summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mut)}#hand .big:last-child{margin-bottom:0}dialog .nt{font-size:14px;color:var(--mut)}@media(max-width:480px){.qr{grid-template-columns:1fr}#qr{justify-self:center}}#wait{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--ink2)}#wait.ok{background:rgba(34,197,94,.15);color:#bbf7d0;font-weight:600}
+@media(max-width:760px){body{grid-template:auto 44vh minmax(0,1fr)/minmax(0,1fr)}aside{border:0;border-top:1px solid var(--line)}.box{grid-row:2}header{padding-left:12px;padding-right:12px}header .w{display:none}header button.main{padding:0;width:44px;min-height:44px}
+ .tools .w{display:none}.tools button{padding:0;width:44px;min-height:44px}.top,#list{padding-left:12px;padding-right:12px}.day button,.day input{min-height:44px}#list,aside{overflow:visible}aside{display:block;overflow:auto}}
+.place{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}.place b{display:block;font-size:17px}.place.no b{color:var(--nogps)}.place span{display:block;white-space:normal;margin-top:3px;font-size:14px;color:var(--ink2)}.place div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}.place code{flex:1 1 auto;font:600 15px/1.3 inherit;font-family:inherit;color:var(--ink);user-select:all;white-space:nowrap}.place button{min-height:44px;font-size:14px;white-space:nowrap}
+.warnc{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--nogps);border:1px solid var(--nogps)}
+#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
+<svg hidden><defs>
+<symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol><symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+<symbol id="pinp" viewBox="0 0 24 24"><path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="ring" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol><symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol></defs></svg>
+<header><span class="logo"><svg class="i" aria-hidden="true"><use href="#truck"/></svg></span><div class="ttl"><h1>Слежение за машинами</h1><div id="upd">Загружаю…</div></div>
+<button id="add" class="ico" style="width:44px;min-height:44px" aria-label="Настройки"><svg class="i" aria-hidden="true"><use href="#gear"/></svg></button></header>
+<aside aria-label="Машины"><div class="top"><div class="day"><button class="ico" id="prev" aria-label="День раньше"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button><input type="date" id="day" aria-label="День"><button class="ico" id="next" aria-label="День позже"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button><button id="today">Сегодня</button></div>
+<div class="chips" id="chips" hidden></div><div id="sum"></div><div id="net" hidden></div></div><div id="list"></div></aside>
+<div class="box"><div id="map"></div><div class="tools"><button id="all" aria-label="Показать все машины"><svg class="i" aria-hidden="true"><use href="#fit"/></svg><span class="w">Все машины</span></button><button id="who_" aria-pressed="true" hidden aria-label="Показать клиентов"><svg class="i" aria-hidden="true"><use href="#pinp"/></svg><span class="w"></span></button><button id="tone" aria-label="Светлая или тёмная карта"><svg class="i" aria-hidden="true"><use href="#sun"/></svg><span class="w"></span></button></div><div id="err" role="alert" hidden></div></div>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Подключить телефон к машине</h2>
+<div id="s1"><label for="car">Какая машина</label><select id="car"></select><label for="kind">Какой телефон</label><select id="kind"><option value="">Выберите: Android или iPhone</option><option value="a">Android</option><option value="i">iPhone</option></select><div class="btns"><button id="c1">Закрыть</button><button class="main" id="get">Показать квадратик</button></div></div>
+<div id="s2" hidden><div class="qr"><div id="qr" role="img" aria-label="Квадратик для подключения телефона"></div><div><div class="qc" id="who"></div>
+<ol id="howa"><li>В навигаторе: «Список» → «Ключ и точки» → «Подключить слежение»</li><li>Наведите камеру на квадратик</li></ol><ol id="howi" hidden><li>Наведите обычную «Камеру» iPhone на квадратик и откройте ссылку</li><li>Дальше по подсказке на экране iPhone</li></ol><button id="cp" hidden style="margin-top:12px;max-width:100%">Скопировать ссылку</button></div></div>
+<p id="wait" role="status"></p>
+<details id="hand"><summary>Камера не читает? Ввести вручную</summary><div class="lb">Адрес</div><div class="big" id="addr"></div><div class="lb">Код</div><div class="big" id="code"></div></details>
+<p class="nt">Квадратик подходит один раз и действует <span id="min"></span> минут. <span id="net">Телефон должен быть в той же сети Wi-Fi, что и компьютер.</span></p>
+<div class="btns"><button class="main" id="again" hidden>Новый квадратик</button><button id="c2">Закрыть</button></div></div></dialog>
+<dialog id="cut" aria-labelledby="ch"><h2 id="ch"></h2><p>Место этой машины больше не будет приходить. Уже записанный путь останется. Чтобы вернуть слежение, понадобится новый квадратик.</p><div class="btns"><button id="no">Отмена</button><button class="bad" id="yes">Отключить</button></div></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<dialog id="setup" aria-labelledby="st_h"><h2 id="st_h"></h2><p id="st_icon"><b>Сначала добавьте значок:</b> «Поделиться» → «На экран „Домой“». Потом откройте карту со значка и выберите файл там: у значка своя память.</p><p id="st_t"></p><p id="st_err" role="alert"></p><input type="file" id="st_file" hidden><div class="btns"><button class="main" id="st_pick">Выбрать файл</button><button id="st_no">Закрыть</button><button class="bad" id="st_del">Стереть карту с этого телефона</button></div></dialog>
+<script>
+/* Карта для iPhone: вместо программы на Mac данные берёт прямо из облака, расшифровывает и считает сама.
+   Ключ и клиенты приходят файлом с Mac и лежат только в этом телефоне. В коде их нет.
+   Расчёты повторяют slezhenie/server.py (track, stops, overview, add): правишь там — правь и здесь. */
+const KARTA = (() => {
+  const MAX_ACC = 60, STOP_SEC = 300, STOP_R = 80, MAX_KMH = 170, KEEP = 14 * 86400, PAGE = 200;
+  const now = () => Date.now() / 1000, $ = (i) => document.getElementById(i), enc = new TextEncoder();
+
+  // ---------- шифр: пара к seal в oblako.py ----------
+  const K = new Uint32Array(64), H0 = new Uint32Array(8);
+  for (let n = 2, i = 0; i < 64; n++) {
+    let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; }
+    if (!p) continue;
+    const fr = (x) => Math.floor((x - Math.floor(x)) * 4294967296);
+    if (i < 8) H0[i] = fr(Math.sqrt(n));
+    K[i++] = fr(Math.cbrt(n));
+  }
+  const W = new Uint32Array(64);
+  function block(h, b, o) {
+    for (let i = 0; i < 16; i++) W[i] = b[o + i * 4] << 24 | b[o + i * 4 + 1] << 16 | b[o + i * 4 + 2] << 8 | b[o + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = W[i - 15], y = W[i - 2];
+      W[i] = W[i - 16] + W[i - 7] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ x >>> 3) + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ y >>> 10);
+    }
+    let [a, c, d, e, f, g, j, k] = h; // a b c d e f g h
+    for (let i = 0; i < 64; i++) {
+      const t = k + ((f >>> 6 | f << 26) ^ (f >>> 11 | f << 21) ^ (f >>> 25 | f << 7)) + (f & g ^ ~f & j) + K[i] + W[i] | 0;
+      const u = ((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + (a & c ^ a & d ^ c & d) | 0;
+      k = j; j = g; g = f; f = e + t | 0; e = d; d = c; c = a; a = t + u | 0;
+    }
+    [a, c, d, e, f, g, j, k].forEach((v, i) => { h[i] += v; });
+  }
+  function sha(h, data, before) { // before — сколько байт уже учтено в h
+    const n = data.length, all = new Uint8Array((n + 9 + 63 >> 6) << 6), bits = (before + n) * 8;
+    all.set(data); all[n] = 128;
+    new DataView(all.buffer).setUint32(all.length - 4, bits); new DataView(all.buffer).setUint32(all.length - 8, Math.floor(bits / 4294967296));
+    for (let o = 0; o < all.length; o += 64) block(h, all, o);
+    const out = new Uint8Array(32), v = new DataView(out.buffer);
+    h.forEach((x, i) => v.setUint32(i * 4, x));
+    return out;
+  }
+  function hmac(key) {
+    const k = new Uint8Array(64), a = H0.slice(), b = H0.slice();
+    k.set(key.length > 64 ? sha(H0.slice(), key, 0) : key);
+    block(a, k.map((x) => x ^ 0x36), 0); block(b, k.map((x) => x ^ 0x5c), 0);
+    return (d) => sha(b.slice(), sha(a.slice(), d, 64), 64);
+  }
+  const keys = {};
+  async function unseal(key, text) {
+    const raw = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)), n = raw.length;
+    if (n < 49) throw Error("запись");
+    if (!keys[key]) { const root = hmac(enc.encode(key)); keys[key] = [hmac(root(enc.encode("enc"))), hmac(root(enc.encode("mac")))]; }
+    const [e, m] = keys[key], want = m(raw.subarray(0, n - 32));
+    let bad = 0; for (let i = 0; i < 32; i++) bad |= want[i] ^ raw[n - 32 + i];
+    if (bad) throw Error("запись");
+    const d = raw.slice(16, n - 32), iv = new Uint8Array(20); iv.set(raw.subarray(0, 16));
+    for (let i = 0; i < d.length; i += 32) {
+      new DataView(iv.buffer).setUint32(16, i / 32);
+      const s = e(iv); for (let j = 0; j < 32 && i + j < d.length; j++) d[i + j] ^= s[j];
+    }
+    return JSON.parse(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate"))).text());
+  }
+
+  // ---------- память телефона ----------
+  let base = null;
+  const store = () => base || (base = new Promise((ok, no) => {
+    const r = indexedDB.open("karta_v1", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+  const tx = async (mode, f) => { const d = await store(); return new Promise((ok, no) => { const t = d.transaction("kv", mode), r = f(t.objectStore("kv")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); };
+  const get = (k) => tx("readonly", (s) => s.get(k)), put = (k, v) => tx("readwrite", (s) => s.put(v, k));
+
+  // ---------- облако ----------
+  let S = null, look = null, boxes = {}, ok = 0, err = "", lookAt = 0;
+  async function call(box, q) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+    try {
+      const r = await fetch(S.url + "/park/" + S.park + "/" + box + "/m.json?" + new URLSearchParams(q), { signal: c.signal, cache: "no-store", referrerPolicy: "no-referrer" });
+      if (!r.ok) throw Object.assign(Error("облако"), { status: r.status });
+      return (await r.json()) || {};
+    } finally { clearTimeout(t); }
+  }
+  /** Номера записей в Firebase начинаются со времени: так берём только нужные дни. */
+  function idAt(ms) { const A = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"; let s = ""; for (let i = 0; i < 8; i++) { s = A[ms % 64] + s; ms = Math.floor(ms / 64); } return s; }
+  const ukraine = (a, o) => a > 44 && a < 52.6 && o > 21.9 && o < 40.5;
+  const num = (x) => typeof x === "number" && isFinite(x);
+
+  function add(b, body, at, live) {
+    let by = 0; const pts = Array.isArray(body.points) ? body.points.slice(0, 1000) : [];
+    if (pts.length && pts.length < 300) { const t = +pts[pts.length - 1][0]; if (isFinite(t) && !(t >= at - 60 * 86400 && t <= at + 300)) by = at - t; }
+    let fake = body.fake === true;
+    for (const p of pts) {
+      if (!Array.isArray(p) || p.length !== 6 || !p.every(num)) continue;
+      const ts = Math.floor(p[0] + by);
+      if (!ukraine(p[1], p[2])) { fake = true; continue; }
+      if (ts > at + 300 || ts < at - KEEP) continue;
+      b.pts.push([ts, p[1], p[2], Math.max(0, Math.min(p[3], 300)), Math.max(0, p[4]), p[5]]);
+    }
+    if (!live) return;
+    b.seen = Math.floor(at); b.on = !!body.on; b.bat = num(body.battery) && body.battery >= 0 && body.battery <= 100 ? Math.round(body.battery) : null;
+    b.clock = [at, by !== 0 || num(body.wall) && Math.abs(body.wall - at) > 120]; b.fake = fake ? at : 0; b.near = null;
+    const r = body.rough;
+    if (Array.isArray(r) && r.length === 4 && r.every(num) && ukraine(r[0], r[1]) && r[3] >= 0 && r[3] <= 600) b.near = { ts: Math.floor(at - r[3]), lat: r[0], lon: r[1], acc: Math.max(1, Math.round(r[2])) };
+    const q = body.sats;
+    if (q && Array.isArray(q.list) && num(q.used) && num(q.heard) && q.used >= 0 && q.used <= q.heard && q.heard <= 200)
+      b.sky = [at, { used: q.used, heard: q.heard, fix: !!q.fix, list: q.list.slice(0, 64).filter((x) => Array.isArray(x) && num(x[0])).map((x) => [Math.max(0, Math.min(99, x[0])), x[1] ? 1 : 0]) }];
+  }
+  async function take(b, got, live) {
+    const ks = Object.keys(got).sort();
+    for (const k of ks) {
+      const at = Math.min((got[k].t || 0) / 1000, now());
+      try { add(b, await unseal(b.key, got[k].c), at, live); } catch (e) { } // испорченная запись не мешает остальным
+      if (live) b.last = k;
+    }
+    return ks;
+  }
+  function tidy(b) { // по времени, без повторов, старое долой
+    const old = now() - KEEP, seen = new Set();
+    b.pts = b.pts.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
+  }
+  let count = 0;
+  const say = () => { if (count > PAGE) $("upd").textContent = "Загружаю путь: " + count; };
+  async function pull(id, car, box, key, from) {
+    let b = boxes[box];
+    if (!b) { b = await get("box:" + box) || { pts: [], last: "", from: 0 }; boxes[box] = b; }
+    b.car = car; b.key = key; b.id = id;
+    if (!b.from) { b.from = from; b.last = ""; }
+    let n = 0;
+    for (;;) { // новое
+      const q = { orderBy: '"$key"', limitToFirst: PAGE };
+      if (b.last) q.startAfter = JSON.stringify(b.last); else q.startAt = JSON.stringify(idAt(b.from));
+      const k = await take(b, await call(box, q), true); n += k.length; count += k.length; say();
+      if (k.length < PAGE) break;
+    }
+    while (from < b.from) { // выбрали более ранний день: дочитываем его
+      let a = b.back || "";
+      const q = { orderBy: '"$key"', limitToFirst: PAGE, endAt: JSON.stringify(idAt(b.from)) };
+      if (a && b.backFrom === from) q.startAfter = JSON.stringify(a); else q.startAt = JSON.stringify(idAt(from));
+      const k = await take(b, await call(box, q), false); n += k.length; count += k.length; say();
+      b.backFrom = from; b.back = k[k.length - 1] || a;
+      if (k.length < PAGE) { b.from = from; b.back = ""; }
+    }
+    if (n || b.dirty !== from) { tidy(b); b.dirty = from; await put("box:" + box, b).catch(() => { }); }
+  }
+  async function index() { // какие машины и телефоны сейчас есть: этот список Mac кладёт в отдельный ящик
+    if (look && now() - lookAt < 60) return;
+    const got = await call(S.box, { orderBy: '"$key"', limitToLast: 1 }), k = Object.keys(got)[0];
+    if (!k) { if (!look) throw Object.assign(Error("пусто"), { empty: true }); return; }
+    const l = await unseal(S.key, got[k].c);
+    if (!Array.isArray(l.cars) || !Array.isArray(l.phones)) throw Error("список");
+    look = l; lookAt = now(); await put("look", l).catch(() => { });
+  }
+  let going = null;
+  function sync(from) {
+    if (going) return going.then(() => sync(from));
+    count = 0;
+    going = (async () => {
+      try {
+        await index();
+        const r = await Promise.allSettled(look.phones.map((p) => pull(p[0], p[1], p[2], p[3], from * 1000))), bad = r.find((x) => x.status === "rejected");
+        if (bad) throw bad.reason;
+        ok = now(); err = "";
+      } catch (e) {
+        err = e.empty ? "Mac ещё не передал список машин" : e.status === 401 || e.status === 403 ? "облако не пускает" : e.status ? "облако ответило ошибкой " + e.status : navigator.onLine === false ? "нет интернета" : "нет связи с облаком";
+      }
+    })().finally(() => { going = null; });
+    return going;
+  }
+
+  // ---------- расчёт пути: как в server.py ----------
+  function dist(a, b) {
+    const r = Math.PI / 180, p = a[0] * r, q = b[0] * r;
+    const h = Math.sin((q - p) / 2) ** 2 + Math.cos(p) * Math.cos(q) * Math.sin((b[1] - a[1]) * r / 2) ** 2;
+    return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  const ll = (r) => [r[1], r[2]];
+  function track(rows) {
+    let m = 0, moved = null, an = null, bad = []; const clean = [];
+    for (const r of rows) {
+      if (r[4] > MAX_ACC) continue;
+      if (!an || an[5] !== r[5]) { an = r; bad = []; clean.push(r); moved = r[0]; continue; }
+      const d = dist(ll(an), ll(r)), dt = Math.max(1, r[0] - an[0]);
+      if (d / dt * 3.6 > MAX_KMH) {
+        const l = bad[bad.length - 1];
+        if (l && dist(ll(l), ll(r)) / Math.max(1, r[0] - l[0]) * 3.6 > MAX_KMH) bad = [];
+        bad.push(r);
+        if (bad.length >= 4) { an = r; bad = []; clean.push(r); }
+        continue;
+      }
+      bad = [];
+      if (d >= Math.max(25, r[4])) { m += d; an = r; clean.push(r); moved = r[0]; }
+    }
+    return [m, clean, moved];
+  }
+  function stops(rows) {
+    const p = rows.filter((r) => r[4] <= MAX_ACC), out = [], n = p.length;
+    let i = 0;
+    while (i < n) {
+      const c = p[i], near = (k) => k < n && p[k][5] === c[5] && dist(ll(c), ll(p[k])) <= STOP_R;
+      let j = i;
+      for (;;) { if (near(j + 1)) j += 1; else if (near(j + 2)) j += 2; else break; }
+      let end = p[j][0]; const k = j + 1;
+      if (k < n && p[k][5] === c[5] && p[k][0] - end >= STOP_SEC && dist(ll(p[j]), ll(p[k])) <= 300) end = p[k][0];
+      if (end - c[0] >= STOP_SEC) {
+        const mid = (x) => p.slice(i, j + 1).map((r) => r[x]).sort((a, b) => a - b)[Math.floor((j - i) / 2)];
+        out.push({ from: c[0], to: end, lat: mid(1), lon: mid(2), last: j === n - 1 }); i = j + 1;
+      } else i += 1;
+    }
+    return out;
+  }
+  const bounds = (day) => { const d = day ? new Date(day + "T00:00") : new Date(); d.setHours(0, 0, 0, 0); const e = new Date(d); e.setDate(e.getDate() + 1); return [d / 1000, e / 1000]; };
+  const today = () => bounds("")[0];
+  function rows(car, a, z) {
+    const m = new Map();
+    for (const k in boxes) if (boxes[k].car === car) for (const p of boxes[k].pts) if (p[0] >= a && p[0] < z && !m.has(p[0])) m.set(p[0], p);
+    return [...m.values()].sort((x, y) => x[0] - y[0]);
+  }
+  function overview(day) {
+    const [a, z] = bounds(day), t = now();
+    return look.cars.map((c) => {
+      const mine = look.phones.filter((p) => p[1] === c.id).map((p) => boxes[p[2]]).filter((b) => b && b.seen), dev = mine.sort((x, y) => y.seen - x.seen)[0];
+      const on = mine.some((b) => b.on && b.seen > t - 15 * 3600), all = rows(c.id, a, z), [m, clean, moved] = track(all), good = all.filter((r) => r[4] <= MAX_ACC);
+      let last = clean[clean.length - 1] || null; const g = good[good.length - 1];
+      if (last && g && dist(ll(last), ll(g)) < 200) last = g;
+      const o = { id: c.id, model: c.model, phones: look.phones.filter((p) => p[1] === c.id).length, seen: dev ? dev.seen : null, shift: on, battery: dev ? dev.bat : null, km: Math.round(m / 100) / 10, last: null };
+      if (last) {
+        o.last = { ts: last[0], lat: last[1], lon: last[2], speed: Math.round(last[3]), acc: Math.max(1, Math.round(last[4])) };
+        o.stand = moved ? Math.max(0, last[0] - moved) : 0; o.max = Math.round(Math.max(0, ...clean.map((r) => r[3]).filter((v) => v <= MAX_KMH)));
+      }
+      if (dev && dev.sky && on && t - dev.sky[0] < 100) o.sats = dev.sky[1];
+      const fake = !!(on && dev && t - dev.seen <= 300 && t - dev.fake < 120); if (fake) o.fake = true;
+      let near = dev && dev.near; const weak = all.filter((r) => r[4] > MAX_ACC && r[4] <= 3000).pop();
+      if (weak && (!near || weak[0] > near.ts)) near = { ts: weak[0], lat: weak[1], lon: weak[2], acc: Math.round(weak[4]) };
+      if (dev && dev.clock && dev.clock[1] && on && t - dev.clock[0] < 900) o.clock = true;
+      const st = !o.phones ? "none" : !on ? "off" : !dev || t - dev.seen > 300 ? "lost" : !last || t - last[0] > (fake ? 60 : 420) ? "nogps" : last[3] >= 5 || o.stand < 90 ? "go" : "stand";
+      o.state = st;
+      if (st === "nogps" && near && t - near.ts < 600 && !(last && last[0] > near.ts)) o.near = near;
+      return o;
+    });
+  }
+  function named(list) {
+    return list.map((s) => { let best = null, d = 151; for (const p of S.places) { const x = dist([s.lat, s.lon], p); if (x < d) { d = x; best = p; } } return Object.assign(s, { name: best && d <= 150 ? best[2] : "" }); });
+  }
+
+  // ---------- файл с Mac ----------
+  const good = (f) => f && f.kind === "karta" && /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.firebasedatabase\.app$/.test(f.url) && [f.park, f.box, f.key].every((x) => /^[\w-]{43}$/.test(x)) && Array.isArray(f.places);
+  const D = $("setup");
+  function open(first) {
+    $("st_no").hidden = first; $("st_del").hidden = first; $("st_err").textContent = "";
+    $("st_h").textContent = first ? "Карта на iPhone" : "Настройки карты";
+    $("st_t").textContent = first ? "Выберите файл karta_iphone.json, который пришёл с Mac. В нём клиенты и ключ, он останется только в этом телефоне." : "Клиентов в карте: " + S.places.filter((p) => p[2] !== "База").length + ". Чтобы обновить их, выберите новый файл karta_iphone.json с Mac.";
+    $("st_icon").hidden = !first || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || !/iPhone|iPad/.test(navigator.userAgent);
+    if (!D.open) D.showModal();
+  }
+  D.addEventListener("cancel", (e) => { if (!S) e.preventDefault(); });
+  $("st_no").onclick = () => D.close();
+  $("st_pick").onclick = () => $("st_file").click();
+  $("st_file").onchange = async () => {
+    const f = $("st_file").files[0]; $("st_file").value = ""; if (!f) return;
+    let j = null; try { if (f.size < 5e6) j = JSON.parse(await f.text()); } catch (e) { }
+    if (!good(j)) { $("st_err").textContent = "Это не тот файл. Нужен karta_iphone.json с вашего Mac."; return; }
+    try { await put("setup", j); if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); location.reload(); }
+    catch (e) { $("st_err").textContent = "Не получилось сохранить: в телефоне нет места или открыт частный режим."; }
+  };
+  let sure = 0;
+  $("st_del").onclick = async () => {
+    if (Date.now() - sure > 5000) { sure = Date.now(); $("st_del").textContent = "Точно стереть? Нажмите ещё раз"; setTimeout(() => { $("st_del").textContent = "Стереть карту с этого телефона"; }, 5000); return; }
+    await tx("readwrite", (s) => s.clear()); location.reload();
+  };
+
+  const ready = (async () => { S = await get("setup").catch(() => null) || null; if (S) look = await get("look").catch(() => null) || null; if (!S) { open(true); await new Promise(() => { }); } })();
+  async function api(p) {
+    await ready;
+    const u = new URL(p, "https://x"), day = u.searchParams.get("day"), [a, z] = bounds(day);
+    if (u.pathname === "/api/places") return { places: S.places };
+    if (u.pathname === "/api/track") {
+      const r = rows(u.searchParams.get("car"), a, z);
+      return { points: track(r)[1].map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), stops: named(stops(r)) };
+    }
+    await sync(Math.min(a, today()));
+    if (!look) return { now: Math.floor(now()), cars: [], cloud: { ok: 0, err } };
+    return { now: Math.floor(now()), cars: overview(day), cloud: { ok, err } };
+  }
+  return Object.assign(api, { open: () => ready.then(() => open(false)), test: { unseal, track, stops, idAt } });
+})();
+</script>
+<script>
+const $=i=>document.getElementById(i),ORD={go:0,stand:1,nogps:2,lost:3,off:4,none:5};
+let cars=[],sel=null,fitted=false,line=null,start=null,marks=[],pins={},flt="all",trip=null,freeOpen=false,clock=0;
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const now=()=>iso(new Date()),hm=t=>new Date(t*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}),isToday=()=>$("day").value==now();
+const dur=s=>s<3600?Math.max(1,Math.round(s/60))+" мин":s<86400?Math.floor(s/3600)+" ч "+Math.floor(s%3600/60)+" мин":"больше суток",ago=s=>s<60?"только что":dur(s)+(s<86400?" назад":"");
+const km=n=>n.toLocaleString("ru")+" км",err=t=>{$("err").textContent=t||"";$("err").hidden=!t};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},but=(x,f,c)=>{const b=el("button",c,x);b.onclick=f;return b};
+$("day").value=now();$("day").max=now();
+let map=null;
+if(window.L){map=L.map("map",{zoomControl:true}).setView([48.2,34.4],8);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);new ResizeObserver(()=>map.invalidateSize()).observe($("map"))}
+else err("Карта не загрузилась: нужен интернет. Список машин работает.");
+function tone(l){$("map").classList.toggle("dark",!l);$("tone").lastChild.textContent=l?"Тёмная карта":"Светлая карта"}
+let light=false;try{light=localStorage.getItem("karta")=="light"}catch(e){}tone(light);
+$("tone").onclick=()=>{light=!light;tone(light);try{localStorage.setItem("karta",light?"light":"dark")}catch(e){}};
+const api=p=>KARTA(p);
+const col=c=>"var(--"+(isToday()&&c.state!="none"?c.state:"off")+")",warn=c=>c.state=="lost"||c.state=="nogps";
+function word(c){if(!isToday())return "до "+hm(c.last.ts);
+ if(c.state=="go")return c.last.speed>=5?c.last.speed+" км/ч":"едет";if(c.state=="stand")return "стоит "+dur(clock-c.last.ts+c.stand);
+ return {lost:"нет связи",nogps:(c.fake?"GPS подменяют":"нет GPS")+(c.near?", место примерно":""),off:"не на смене",none:"не подключена"}[c.state]}
+const rings={},at=c=>isToday()&&c.near||c.last; /* примерное место главнее старого точного */
+const shown=()=>cars.filter(c=>(isToday()&&c.phones||c.last)&&(!isToday()||flt=="all"||(flt=="warn"?warn(c):c.state==flt))).sort((a,b)=>isToday()?ORD[a.state]-ORD[b.state]:0);
+/* Шкала как в навигаторе: 12 делений, зелёные спутники в работе, голубые только слышно */
+function scale(q){const g=el("span","scale");g.setAttribute("role","img");g.setAttribute("aria-label","Спутники: в работе "+q.used+", слышно "+q.heard);for(let i=0;i<12;i++)g.append(el("i",i<q.used?"u":i<q.heard?"h":""));return g}
+function sky(q,net){const b=el("div","sky"),t=el("div","sh");b.append(t);
+ if(!q){t.append("Спутники",el("span","","пока нет данных"));return b}
+ const mute=q.fix&&!q.used&&q.heard>0; /* некоторые телефоны не говорят, какие спутники в расчёте */
+ t.append(mute?"Спутников слышно: "+q.heard:"Спутники в работе: "+q.used,el("span","",mute?"":"слышно "+q.heard));
+ b.append(scale(q));const g=el("div","bars");g.setAttribute("aria-hidden","true");
+ q.list.forEach(([db,u])=>{const i=el("i",u?"u":"");i.style.height=Math.max(8,Math.min(100,db*2))+"%";g.append(i)});b.append(g);
+ const k=el("div","key"),k1=el("span"),k2=el("span");k1.append(el("b","u"),"в работе");k2.append(el("b"),"только слышно");k.append(k1,k2);b.append(k);
+ b.append(el("small","",mute?"Место найдено. Этот телефон не сообщает, какие спутники в работе.":q.fix?"Место найдено.":net?"Спутники места не дают, оно найдено по Wi-Fi и вышкам.":"Место ещё ищет: нужно хотя бы 4 в работе."));return b}
+/* Есть ли место, как найдено, точность, когда и координаты: как в окне «Спутники» на телефоне */
+let copied=0;
+function place(c){const p=at(c),live=isToday()&&(c.state=="go"||c.state=="stand"),near=isToday()&&c.near,bad=isToday()&&c.shift&&!live;
+ const b=el("div","place"+(bad?" no":"")),m=a=>a==null?"":", ±"+(a<1000?a+" м":(a/1000).toLocaleString("ru",{maximumFractionDigits:1})+" км");
+ b.append(el("b","",live?"Место есть":near?"Место только примерное":!isToday()?"Последнее место за день":c.shift?c.state=="lost"?"Нет связи с телефоном":"Места сейчас нет":"Последнее место"));
+ if(!p){b.append(el("span","","Координаты ещё не приходили."));return b}
+ const how=el("span","",(live?c.sats&&c.sats.fix?"По спутникам":c.sats?"По Wi-Fi и вышкам":"Точность":near?"По Wi-Fi и вышкам":"Точность")+m(p.acc));how.textContent=how.textContent.replace("Точность, ","Точность ");if(how.textContent!="Точность")b.append(how);
+ b.append(el("span","",(bad&&!near?"Было в ":"")+hm(p.ts)+(isToday()?", "+ago(Math.max(0,clock-p.ts)):"")));
+ const t=p.lat.toFixed(6)+", "+p.lon.toFixed(6),r=el("div"),k=but(Date.now()-copied<2500?"Скопировано":"Скопировать",async()=>{try{try{await navigator.clipboard.writeText(t)}catch(e){const x=el("textarea","",t);x.style.cssText="position:fixed;opacity:0";document.body.append(x);x.select();const ok=document.execCommand("copy");x.remove();if(!ok)throw e}copied=Date.now();k.textContent="Скопировано";setTimeout(()=>{k.textContent="Скопировать"},2500)}catch(e){k.textContent="Не вышло"}});
+ k.setAttribute("aria-label","Скопировать координаты");r.append(el("code","",t),k);b.append(r);return b}
+function card(c){const d=el("div","car"+(c.id==sel?" on":"")),b=but(null,()=>pick(c.id));d.style.setProperty("--c",col(c));b.dataset.k=c.id;b.setAttribute("aria-expanded",c.id==sel);
+ b.append(el("span","no",c.id),el("span","st",word(c)),el("span","md",c.model),el("span","km",c.last?km(c.km):""));if(c.id!=sel&&isToday()&&c.shift&&c.sats)b.append(scale(c.sats));d.append(b);
+ if(c.id!=sel)return d;const m=el("div","more"),l=el("dl"),add=(k,v,h)=>{const x=el("div");if(h)x.title=h;x.append(el("dt","",k),el("dd","",v));l.append(x)};
+ if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));if(c.max!=null)add("Быстрее всего",c.max+" км/ч")}
+ if(isToday()&&c.seen)add("Связь",ago(clock-c.seen));if(isToday()&&c.battery!=null&&c.shift)add("Батарея телефона",c.battery+"%");if(isToday()&&c.net){add("С телефона в облако",mb(c.net.up),"Данные этого телефона за сегодня");add("Из облака на карту",mb(c.net.down),"Всё, что карта скачала по этой машине за сегодня, вместе со служебным")}
+ if(!l.children.length)add("Данные","ещё не приходили");
+ const L0=trip&&trip.id==c.id?trip.stops:null;if(c.phones||c.last)m.append(place(c));m.append(l);if(isToday()&&c.fake)m.append(el("div","warnc","GPS подменяют: спутники показывают чужое место."+(c.near?" На карте примерное место по вышкам и Wi-Fi.":"")+" Километры сейчас не считаются."));if(isToday()&&c.clock)m.append(el("div","warnc","Часы телефона или GPS сбиты. Время берём с сервера."));if(isToday()&&c.phones&&c.shift)m.append(sky(c.sats,c.state=="go"||c.state=="stand"));
+ if(L0){const len=s=>s.last&&isToday()&&c.state=="stand"?clock-s.from:s.to-s.from,h=el("div","sh");h.append("Остановки: "+L0.length,el("span","",L0.length?"стоял "+dur(L0.reduce((x,s)=>x+len(s),0)):"от 5 минут"));m.append(h);
+  const u=el("ol","stops");L0.forEach((s,i)=>{const b=but(null,()=>{if(map)map.setView([s.lat,s.lon],16)}),w=el("span"),now_=s.last&&isToday()&&c.state=="stand";b.dataset.k="s-"+s.from;w.style.minWidth=0;
+   w.append(el("div","t",s.name||"Место на карте"),el("small","",now_?"с "+hm(s.from)+", стоит сейчас":hm(s.from)+"–"+hm(s.to)));b.append(el("span","num",i+1),w,el("span","d",dur(len(s))));const q=el("li");q.append(b);u.append(q)});m.append(u)}
+ const a=el("div","acts");if(c.last&&map)a.append(but("Показать путь",()=>path(true).catch(()=>{})));
+ if(false){const x=but("Отключить телефон",()=>{$("ch").textContent="Отключить слежение за "+c.id+"?";$("yes").onclick=async()=>{try{await api("/api/revoke",{car:c.id});$("cut").close();load()}catch(e){$("cut").close();err("Не удалось отключить")}};$("cut").showModal()},"bad");a.append(x)}
+ m.append(a);d.append(m);return d}
+function draw(){
+ const t=isToday(),vis=shown(),act=cars.filter(c=>c.phones),free=cars.filter(c=>t?!c.phones&&!c.last:!c.last),f=document.activeElement&&document.activeElement.dataset.k,out=[];
+ $("chips").hidden=!t||!act.length;
+ $("chips").replaceChildren(...[["all","Все",act.length],["go","Едут",act.filter(c=>c.state=="go").length,"go"],["stand","Стоят",act.filter(c=>c.state=="stand").length,"stand"],["warn","Без сигнала",act.filter(warn).length,"lost"]].map(([k,n,q,o])=>{const b=but(null,()=>{flt=k;draw()});b.dataset.k="f-"+k;b.setAttribute("aria-pressed",flt==k);if(o&&q)b.style.setProperty("--c","var(--"+o+")");b.append(el("b","",q),n);return b}));
+ const nt=(t&&cloudNet)||null;$("net").hidden=!nt;if(nt)$("net").textContent="Облако за месяц: с телефонов "+mb(nt.mup)+", на карту "+mb(nt.mdown)+" из 10\u00a0ГБ";
+ $("sum").replaceChildren((t?"Сегодня все машины проехали ":"За этот день проехали "),el("b","",km(Math.round(cars.reduce((s,c)=>s+c.km,0)*10)/10)));
+ $("sum").hidden=!cars.some(c=>c.last);$("today").disabled=$("next").disabled=t;
+ if(cars.length&&!act.length&&t)out.push(el("div","nil","Ни один телефон не подключён. Подключить его можно на карте Mac."));
+ out.push(...vis.map(card));if(!vis.length&&(act.length||!t)&&cars.length)out.push(el("div","nil",t?"Таких машин сейчас нет.":"За этот день сигналов не было."));
+ if(free.length){const d=el("details"),s=el("summary","",(t?"Не подключены: ":"Без данных за день: ")+free.length);d.open=freeOpen||t&&!act.length;s.onclick=()=>{freeOpen=!d.open};d.append(s);
+  free.forEach(c=>{const r=el("div","free"),n=el("div");n.append(el("div","no",c.id),el("div","md",c.model));r.append(n);if(false){const b=but("Подключить",()=>open_(c.id));b.dataset.k="c-"+c.id;b.setAttribute("aria-label","Подключить "+c.id);r.append(b)}d.append(r)});out.push(d)}
+ $("list").replaceChildren(...out);if(f){const e=[...document.querySelectorAll("[data-k]")].find(e=>e.dataset.k==f);if(e)e.focus({preventScroll:true})}
+ if(!map)return;const on=vis.filter(at);
+ for(const id in pins)if(!on.some(c=>c.id==id)){pins[id].remove();delete pins[id]}
+ for(const id in rings)if(!on.some(c=>c.id==id&&at(c)==c.near)){rings[id].remove();delete rings[id]}
+ on.forEach(c=>{const ll=[at(c).lat,at(c).lon],h=el("div","pin"+(c.id==sel?" on":""));h.style.setProperty("--c",col(c));h.append(el("i"),el("span","",c.id+" · "+(at(c)==c.near?"примерно":word(c))));if(at(c)==c.near){if(!rings[c.id])rings[c.id]=L.circle(ll,{radius:c.near.acc,color:"#fb923c",weight:2,dashArray:"6 6",fillOpacity:.08,interactive:false}).addTo(map);else rings[c.id].setLatLng(ll).setRadius(c.near.acc)}const ic=L.divIcon({html:h,className:"",iconSize:[0,0]});
+  if(pins[c.id])pins[c.id].setLatLng(ll).setIcon(ic);else pins[c.id]=L.marker(ll,{icon:ic,title:c.id,alt:"Машина "+c.id}).addTo(map).on("click",()=>pick(c.id));pins[c.id].setZIndexOffset(c.id==sel?1000:0)});
+ $("all").disabled=!on.length;if(!fitted&&on.length){fit(on.map(c=>[at(c).lat,at(c).lon]),13);fitted=true}}
+function fit(b,z){const w=$("map").clientWidth<560;map.fitBounds(b,{paddingTopLeft:[w?36:70,70],paddingBottomRight:[w?170:210,50],maxZoom:z})}
+$("all").onclick=()=>{const p=shown().filter(at).map(c=>[at(c).lat,at(c).lon]);if(p.length)fit(p,13)};
+function clear(){if(line)line.remove();if(start)start.remove();marks.forEach(x=>x.remove());marks=[];line=start=null}
+async function path(z){if(!sel){clear();trip=null;return}
+ const id=sel,d=$("day").value,r=await api("/api/track?car="+encodeURIComponent(id)+"&day="+d);if(id!=sel||d!=$("day").value)return;
+ const p=r.points,was=JSON.stringify(trip);trip={id,from:p.length?p[0][0]:0,stops:r.stops};if(was!=JSON.stringify(trip))draw();if(!map)return;
+ const seg=[];p.forEach((q,i)=>{if(!i||q[4]!=p[i-1][4])seg.push([]);seg[seg.length-1].push([q[1],q[2]])});
+ clear();if(!p.length)return;line=L.polyline(seg,{color:"#22d3ee",weight:5,opacity:.9}).addTo(map);
+ start=L.marker([p[0][1],p[0][2]],{icon:L.divIcon({className:"a",iconSize:[14,14]}),keyboard:false}).bindTooltip("Начало, "+hm(p[0][0])).addTo(map);
+ marks=r.stops.map((s,i)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:"",html:el("div","num",i+1),iconSize:[24,24]}),keyboard:false}).bindTooltip((s.name||"Остановка")+", "+hm(s.from)+"–"+hm(s.to)).addTo(map));
+ if(z)fit(line.getBounds(),16)}
+function pick(id){sel=sel==id?null:id;trip=null;draw();path(true).catch(()=>{})}
+/* Клиенты и база: серые точки, чтобы не спорить с цветом машин; имена видны, когда карта приближена */
+let pts=[],lay=null,showP=true;try{showP=localStorage.getItem("klienty")!="0"}catch(e){}
+function names(){if(!map||!lay)return;const b=map.getBounds(),box=[];pts.forEach(p=>{if(p.t){p.t.remove();p.t=null}});if(!showP||map.getZoom()<14)return;
+ pts.forEach(p=>{if(!b.contains(p.ll))return;const t=L.tooltip({permanent:true,direction:"right",offset:[8,0],className:"nm"}).setLatLng(p.ll).setContent(el("span","",p.name)).addTo(map),r=t.getElement().getBoundingClientRect();
+  if(box.some(q=>r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom))t.remove();else{p.t=t;box.push(r)}})} // имя, которому нет места, видно по нажатию на точку
+function people(){if(!lay)return;$("who_").setAttribute("aria-pressed",showP);if(showP)lay.addTo(map);else lay.remove();names()}
+function call(n){const d=n.replace(/\D/g,""),a=el("a","call"),i=el("span");i.innerHTML='<svg class="i" aria-hidden="true"><use href="#ring"/></svg>';a.href="tel:"+(d.length==10?"+38"+d:d.length==12?"+"+d:d);a.append(i.firstChild,d.length==10?d.replace(/(...)(...)(..)(..)/,"$1 $2 $3 $4"):n);a.setAttribute("aria-label","Позвонить "+n);
+ const full=d.length==10?"38"+d:d.length==12?d:"",w=el("div");w.append(a);if(!full)return w;
+ const m=el("div","msgs");[["WhatsApp","whatsapp://send?phone="+full],["Telegram","tg://resolve?phone="+full],["Viber","viber://chat?number=%2B"+full]].forEach(([k,u])=>{const x=el("a","msg",k);x.href=u;x.setAttribute("aria-label","Открыть чат в "+k+": "+n);m.append(x)});w.append(m);return w}
+async function places(){if(!map)return;let r;try{r=(await api("/api/places")).places}catch(e){return}
+ lay=L.layerGroup();r.forEach(([a,o,name,city,phones,check])=>{const base=name=="База",ll=L.latLng(a,o),pop=el("div");pop.append(el("b","",name),el("br"),el("small","",base?"Отсюда выезжают машины":city));
+  if(!base){if(check)pop.append(el("div","chk","Номер надо проверить"));(phones||[]).forEach(n=>pop.append(call(n)));if((phones||[]).length)pop.append(el("div","nt tip","В чате нажмите трубку"));if(!(phones||[]).length)pop.append(el("div","nt","Телефона в базе нет"))}
+  if(base){const h=el("div","base");h.innerHTML='<svg class="i" aria-hidden="true"><use href="#home"/></svg>';L.marker(ll,{icon:L.divIcon({html:h,className:"",iconSize:[30,30]}),title:"База",alt:"База"}).bindPopup(pop,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(map);return}
+  L.circleMarker(ll,{radius:6,color:"#0b1120",weight:2,fillColor:"#cbd5e1",fillOpacity:1,bubblingMouseEvents:false}).bindPopup(pop,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(lay);pts.push({ll,name,t:null})});
+ if(!pts.length)return;$("who_").hidden=false;$("who_").lastChild.textContent="Клиенты: "+pts.length;people();map.on("moveend",names);
+ if(!fitted&&!cars.some(c=>c.last))map.fitBounds(L.latLngBounds(pts.map(p=>p.ll)),{padding:[40,40]})}
+$("who_").onclick=()=>{showP=!showP;people();try{localStorage.setItem("klienty",showP?"1":"0")}catch(e){}};
+let busy=false;
+let cloudNet=null;const mb=b=>{const f=(x,u)=>x.toLocaleString("ru",{maximumFractionDigits:x<10?1:0})+"\u00a0"+u;return b<1e6?f(b/1e3,"КБ"):b<1e9?f(b/1e6,"МБ"):f(b/1e9,"ГБ")};
+async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
+ catch(e){$("upd").textContent="Не получилось обновить";err("Не получилось посчитать путь. Закройте карту и откройте снова.")}finally{busy=false}}
+function go(v){$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
+const shift=n=>{const d=new Date($("day").value+"T12:00");d.setDate(d.getDate()+n);go(iso(d))};
+$("day").onchange=()=>go($("day").value||now());$("today").onclick=()=>go(now());$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+let poll=0;
+function open_(id){$("car").replaceChildren(...cars.map(c=>new Option(c.id+", "+c.model+(c.phones?" (уже подключена)":""),c.id)));if(id)$("car").value=id;$("s1").hidden=false;$("s2").hidden=true;$("kind").value="";$("get").disabled=true;$("dlg").showModal()}
+$("kind").onchange=()=>{$("get").disabled=!$("kind").value};
+function qr_(q){const n=q.length,ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 "+n+" "+n);s.setAttribute("shape-rendering","crispEdges");p.setAttribute("d",q.flatMap((r,y)=>[...r].map((c,x)=>c=="1"?"M"+x+" "+y+"h1v1h-1z":"")).join(""));s.append(p);$("qr").replaceChildren(s)}
+$("add").onclick=()=>KARTA.open();$("c1").onclick=$("c2").onclick=()=>$("dlg").close();$("no").onclick=()=>$("cut").close();$("dlg").onclose=()=>{clearInterval(poll);load()};
+async function code_(){const id=$("car").value,had=(cars.find(c=>c.id==id)||{}).phones||0,w=$("wait");clearInterval(poll);
+ try{const ip=$("kind").value=="i",r=await api(ip?"/api/iphone":"/api/code",{car:id}),till=Date.now()+r.minutes*6e4;qr_(r.qr);$("qr").className="";$("hand").hidden=$("howa").hidden=ip;$("howi").hidden=!ip;$("cp").hidden=!r.link;$("cp").textContent="Скопировать ссылку";$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(r.link);$("cp").textContent="Скопировано"}catch(e){$("cp").textContent="Нажмите ещё раз"}};$("net").textContent=ip?"Нужен интернет, сеть Wi-Fi может быть любая. Никому не показывайте: внутри ключ этой машины.":"Телефон должен быть в той же сети Wi-Fi, что и компьютер.";$("addr").textContent=r.address||"";$("code").textContent=r.code||"";$("who").textContent=id;$("min").textContent=r.minutes;
+ w.className="";w.textContent="Жду телефон…";$("hand").open=false;$("again").hidden=true;$("c2").textContent="Закрыть";$("c2").className="";$("s1").hidden=true;$("s2").hidden=false;if(!$("dlg").open)return;
+ poll=setInterval(async()=>{if(Date.now()>till){clearInterval(poll);$("qr").className="old";w.textContent="Квадратик устарел.";$("again").hidden=false;return}
+  try{const q=(await api("/api/cars")).cars.find(c=>c.id==id);if(q&&q.phones>had){clearInterval(poll);$("qr").className="old";w.className="ok";w.textContent="Телефон подключён к "+id+". Теперь на нём нажмите «Начать смену».";$("c2").textContent="Готово";$("c2").className="main"}}catch(e){}},2000)}
+ catch(e){$("dlg").close();err("Не удалось получить квадратик")}}
+$("get").onclick=$("again").onclick=code_;
+load().then(places);setInterval(()=>{const t=now();if($("day").max!=t){if($("day").value==$("day").max)$("day").value=t;$("day").max=t}if(isToday()&&!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isToday())load()});
+</script></body></html>

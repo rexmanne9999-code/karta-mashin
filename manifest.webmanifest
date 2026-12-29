@@ -1,0 +1,17 @@
+{
+ "name": "Карта машин",
+ "short_name": "Карта машин",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "ru",
+ "background_color": "#0b1120",
+ "theme_color": "#0f182a",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
