@@ -91,7 +91,7 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
    Ключ и клиенты приходят файлом с Mac и лежат только в этом телефоне. В коде их нет.
    Расчёты повторяют slezhenie/server.py (track, stops, overview, add): правишь там — правь и здесь. */
 const KARTA = (() => {
-  const MAX_ACC = 60, STOP_SEC = 300, STOP_R = 80, MAX_KMH = 170, KEEP = 14 * 86400, PAGE = 200;
+  const MAX_ACC = 60, HINT_ACC = 150, STOP_SEC = 300, STOP_R = 80, MAX_KMH = 170, KEEP = 14 * 86400, PAGE = 200;
   const now = () => Date.now() / 1000, $ = (i) => document.getElementById(i), enc = new TextEncoder();
 
   // ---------- шифр: пара к seal в oblako.py ----------
@@ -189,11 +189,11 @@ const KARTA = (() => {
       if (ts > at + 300 || ts < at - KEEP) continue;
       b.pts.push([ts, p[1], p[2], Math.max(0, Math.min(p[3], 300)), Math.max(0, p[4]), p[5]]);
     }
+    const r = body.rough, near = Array.isArray(r) && r.length === 4 && r.every(num) && ukraine(r[0], r[1]) && r[3] >= 0 && r[3] <= 600 ? { ts: Math.floor(at - r[3]), lat: r[0], lon: r[1], acc: Math.max(1, Math.round(r[2])) } : null;
+    if (near && near.acc <= HINT_ACC) b.rough.push([near.ts, near.lat, near.lon, near.acc]); // только для стоянок
     if (!live) return;
     b.seen = Math.floor(at); b.on = !!body.on; b.bat = num(body.battery) && body.battery >= 0 && body.battery <= 100 ? Math.round(body.battery) : null;
-    b.clock = [at, by !== 0 || num(body.wall) && Math.abs(body.wall - at) > 120]; b.fake = fake ? at : 0; b.near = null;
-    const r = body.rough;
-    if (Array.isArray(r) && r.length === 4 && r.every(num) && ukraine(r[0], r[1]) && r[3] >= 0 && r[3] <= 600) b.near = { ts: Math.floor(at - r[3]), lat: r[0], lon: r[1], acc: Math.max(1, Math.round(r[2])) };
+    b.clock = [at, by !== 0 || num(body.wall) && Math.abs(body.wall - at) > 120]; b.fake = fake ? at : 0; b.near = near;
     const q = body.sats;
     if (q && Array.isArray(q.list) && num(q.used) && num(q.heard) && q.used >= 0 && q.used <= q.heard && q.heard <= 200)
       b.sky = [at, { used: q.used, heard: q.heard, fix: !!q.fix, list: q.list.slice(0, 64).filter((x) => Array.isArray(x) && num(x[0])).map((x) => [Math.max(0, Math.min(99, x[0])), x[1] ? 1 : 0]) }];
@@ -211,6 +211,7 @@ const KARTA = (() => {
   function tidy(b) { // по времени, без повторов, старое долой
     const old = now() - KEEP, seen = new Set();
     b.pts = b.pts.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
+    seen.clear(); b.rough = b.rough.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
   }
   let count = 0;
   const say = () => { if (count > PAGE) $("upd").textContent = "Загружаю путь: " + count; };
@@ -219,7 +220,7 @@ const KARTA = (() => {
     let b = boxes[box];
     if (!b) { b = await get("box:" + box) || { pts: [], last: "", from: 0 }; boxes[box] = b; }
     b.car = car; b.key = key; b.id = id;
-    if (!b.up) { b.up = {}; b.from = 0; b.back = ""; } // прежняя версия трафик не считала: перечитываем день заново
+    if (!b.up || !b.rough) { b.up = {}; b.rough = []; b.from = 0; b.back = ""; } // прежняя версия этого не хранила: перечитываем день заново
     if (!b.from) { b.from = from; b.last = ""; }
     let n = 0;
     for (;;) { // новое
@@ -293,15 +294,24 @@ const KARTA = (() => {
     const good = rows.filter((r) => r[4] <= MAX_ACC).map((r) => r[0]); let j = 0;
     return clean.map((c, i) => { const end = i + 1 < clean.length ? clean[i + 1][0] : Infinity; let t = c[0]; while (j < good.length && good[j] < end) t = Math.max(t, good[j++]); return t; });
   }
-  function stops(rows) {
+  function stops(rows, rough = []) {
     const p = rows.filter((r) => r[4] <= MAX_ACC), out = [], n = p.length;
-    let i = 0;
+    const hints = rough.concat(rows.filter((r) => r[4] > MAX_ACC && r[4] <= HINT_ACC).map((r) => [r[0], r[1], r[2], r[4]])).sort((x, y) => x[0] - y[0]);
+    let i = 0, g = 0;
     while (i < n) {
       const c = p[i], near = (k) => k < n && p[k][5] === c[5] && dist(ll(c), ll(p[k])) <= STOP_R;
       let j = i;
       for (;;) { if (near(j + 1)) j += 1; else if (near(j + 2)) j += 2; else break; }
       let end = p[j][0]; const k = j + 1;
       if (k < n && p[k][5] === c[5] && p[k][0] - end >= STOP_SEC && dist(ll(p[j]), ll(p[k])) <= 300) end = p[k][0];
+      else { // уехал дальше, но до отъезда примерное место не сдвигалось: стоянка продолжалась
+        while (g < hints.length && hints[g][0] <= end) g++;
+        for (let x = g; x < hints.length; x++) {
+          const h = hints[x];
+          if (k < n && h[0] >= p[k][0] || h[0] - end > STOP_SEC || dist(ll(c), ll(h)) > Math.max(STOP_R, h[3])) break;
+          end = h[0];
+        }
+      }
       if (end - c[0] >= STOP_SEC) {
         const mid = (x) => p.slice(i, j + 1).map((r) => r[x]).sort((a, b) => a - b)[Math.floor((j - i) / 2)];
         out.push({ from: c[0], to: end, lat: mid(1), lon: mid(2), last: j === n - 1 }); i = j + 1;
@@ -314,6 +324,11 @@ const KARTA = (() => {
   function rows(car, a, z) {
     const m = new Map();
     for (const k in boxes) if (boxes[k].car === car) for (const p of boxes[k].pts) if (p[0] >= a && p[0] < z && !m.has(p[0])) m.set(p[0], p);
+    return [...m.values()].sort((x, y) => x[0] - y[0]);
+  }
+  function hints(car, a, z) {
+    const m = new Map();
+    for (const k in boxes) if (boxes[k].car === car) for (const p of boxes[k].rough || []) if (p[0] >= a && p[0] < z && !m.has(p[0])) m.set(p[0], p);
     return [...m.values()].sort((x, y) => x[0] - y[0]);
   }
   function overview(day) {
@@ -380,7 +395,7 @@ const KARTA = (() => {
     if (u.pathname === "/api/track") {
       const r = rows(u.searchParams.get("car"), a, z);
       const c = track(r)[1];
-      return { points: c.map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), left: left(r, c), stops: named(stops(r)) };
+      return { points: c.map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), left: left(r, c), stops: named(stops(r, hints(u.searchParams.get("car"), a, z))) };
     }
     await sync(Math.min(a, today()));
     if (!look) return { now: Math.floor(now()), cars: [], cloud: { ok: 0, err } };
