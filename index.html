@@ -132,7 +132,7 @@ body.play.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.play.show header,b
    Ключ и клиенты приходят файлом с Mac и лежат только в этом телефоне. В коде их нет.
    Расчёты повторяют slezhenie/server.py (track, stops, overview, add): правишь там — правь и здесь. */
 const KARTA = (() => {
-  const MAX_ACC = 60, HINT_ACC = 150, STOP_SEC = 300, STOP_R = 80, MAX_KMH = 170, KEEP = 14 * 86400, PAGE = 200;
+  const MAX_ACC = 60, HINT_ACC = 150, STOP_SEC = 180, HINT_GAP = 300, STOP_R = 80, MAX_KMH = 170, KEEP = 14 * 86400, PAGE = 200;
   const now = () => Date.now() / 1000, $ = (i) => document.getElementById(i), enc = new TextEncoder();
 
   // ---------- шифр: пара к seal в oblako.py ----------
@@ -352,7 +352,7 @@ const KARTA = (() => {
         while (g < hints.length && hints[g][0] <= end) g++;
         for (let x = g; x < hints.length; x++) {
           const h = hints[x];
-          if (k < n && h[0] >= p[k][0] || h[0] - end > STOP_SEC || dist(ll(c), ll(h)) > Math.max(STOP_R, h[3])) break;
+          if (k < n && h[0] >= p[k][0] || h[0] - end > HINT_GAP || dist(ll(c), ll(h)) > Math.max(STOP_R, h[3])) break;
           end = h[0];
         }
       }
@@ -501,11 +501,11 @@ function place(c){const p=at(c),live=isToday()&&(c.state=="go"||c.state=="stand"
 function card(c){const d=el("div","car"+(c.id==sel?" on":"")),b=but(null,()=>pick(c.id));d.style.setProperty("--c",col(c));d.style.setProperty("--k",hue(c));b.dataset.k=c.id;b.setAttribute("aria-expanded",c.id==sel);
  b.append(el("span","no",c.id),el("span","st",word(c)),el("span","md",c.model),el("span","km",c.last?km(c.km):""));if(c.id!=sel&&isToday()&&c.shift&&c.sats)b.append(scale(c.sats));d.append(b);
  if(c.id!=sel)return d;const m=el("div","more"),l=el("dl"),add=(k,v,h)=>{const x=el("div");if(h)x.title=h;x.append(el("dt","",k),el("dd","",v));l.append(x)};
- if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));const v=c.v||{},V="Посчитано по расстоянию и времени между точками, на участках от 2 км. Короткий разгон так не виден";if(v.max||c.max)add("Наибольшая скорость",kmh(Math.max(v.max||0,c.max||0)),V);if(v.avg)add("Средняя в пути",kmh(v.avg),"Без остановок от 5 минут");if(v.min)add("Самая медленная",kmh(v.min),V);if(c.road)add("Достроено по дорогам",km(c.road),"Здесь от телефона не было точек. Путь взят по дорогам карты, машина могла ехать иначе")}
+ if(c.last){if(trip&&trip.id==c.id&&trip.from)add("Первый сигнал",hm(trip.from));if(!isToday())add("Последний сигнал",hm(c.last.ts));const v=c.v||{},V="Посчитано по расстоянию и времени между точками, на участках от 2 км. Короткий разгон так не виден";if(v.max||c.max)add("Наибольшая скорость",kmh(Math.max(v.max||0,c.max||0)),V);if(v.avg)add("Средняя в пути",kmh(v.avg),"Без остановок от 3 минут");if(v.min)add("Самая медленная",kmh(v.min),V);if(c.road)add("Достроено по дорогам",km(c.road),"Здесь от телефона не было точек. Путь взят по дорогам карты, машина могла ехать иначе")}
  if(isToday()&&c.seen)add("Связь",ago(clock-c.seen));if(isToday()&&c.battery!=null&&c.shift)add("Батарея телефона",c.battery+"%");if(isToday()&&c.net){add("С телефона в облако",mb(c.net.up),"Данные этого телефона за сегодня");add("Из облака на эту карту","≈\u00a0"+mb(c.net.down),"Всё, что карта скачала по этой машине за сегодня, вместе со служебным")}
  if(!l.children.length)add("Данные","ещё не приходили");
  const L0=trip&&trip.id==c.id?trip.stops:null;if(c.phones||c.last)m.append(place(c));m.append(l);if(isToday()&&c.fake)m.append(el("div","warnc","GPS подменяют: спутники показывают чужое место."+(c.near?" На карте примерное место по вышкам и Wi-Fi.":"")+" Километры сейчас не считаются."));if(isToday()&&c.clock)m.append(el("div","warnc","Часы телефона или GPS сбиты. Время берём с сервера."));if(isToday()&&c.phones&&c.shift)m.append(sky(c.sats,c.state=="go"||c.state=="stand"));
- if(L0){const len=s=>s.last&&isToday()&&c.state=="stand"?clock-s.from:s.to-s.from,h=el("div","sh");h.append("Остановки: "+L0.length,el("span","",L0.length?"стоял "+dur(L0.reduce((x,s)=>x+len(s),0)):"от 5 минут"));m.append(h);
+ if(L0){const len=s=>s.last&&isToday()&&c.state=="stand"?clock-s.from:s.to-s.from,h=el("div","sh");h.append("Остановки: "+L0.length,el("span","",L0.length?"стоял "+dur(L0.reduce((x,s)=>x+len(s),0)):"от 3 минут"));m.append(h);
   const u=el("ol","stops");L0.forEach((s,i)=>{const b=but(null,()=>{if(map)map.setView([s.lat,s.lon],16)}),w=el("span"),now_=s.last&&isToday()&&c.state=="stand";b.dataset.k="s-"+s.from;w.style.minWidth=0;
    w.append(el("div","t",s.name||"Место на карте"),el("small","",now_?"с "+hm(s.from)+", стоит сейчас":hm(s.from)+"–"+hm(s.to)));b.append(el("span","num",i+1),w,el("span","d",dur(len(s))));const q=el("li");q.append(b);u.append(q)});m.append(u)}
  if(c.last&&map){const x=but(null,()=>playOpen(c.id).catch(()=>{}),"playb");x.dataset.k="play";x.innerHTML=icon("play")+"Плеер дня";m.append(x)}
