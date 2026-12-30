@@ -126,6 +126,14 @@ body.light .chips button[aria-pressed=true],body.light .tools button[aria-presse
 body.light button.bad{color:#b91c1c}body.light #cl a.call,body.light .leaflet-control-attribution a{color:#0369a1}body.light .chk{color:#7c3f00}body.light #wait.ok{color:#14532d}body.light .scale i:not(.h):not(.u){background:rgba(15,23,42,.12)}
 /* кнопки над картой без размытия, поэтому фон плотнее, чтобы подписи читались */
 body .tools button{background:var(--glass)}body .tools button[aria-pressed=true]{background:linear-gradient(rgba(56,189,248,.28),rgba(56,189,248,.28)),var(--glass)}
+/* полупрозрачные кнопки с голубым свечением по нажатию, как в навигаторах (30.12.2026) */
+button,a.call,.leaflet-bar a{transition:box-shadow .6s ease-out,outline-color .6s ease-out;outline:1px solid transparent;outline-offset:-1px;-webkit-tap-highlight-color:transparent}
+button:not(:disabled):active,a.call:active,.leaflet-bar a:active{outline-color:#22d3ee!important;box-shadow:0 0 12px rgba(34,211,238,.75)!important;transition:none}
+button:focus-visible,a.call:focus-visible,.leaflet-bar a:focus-visible{outline:2px solid var(--cyan)}
+body:not(.light) button.main,body:not(.light) #pl_go{background:rgba(36,80,56,.85);border-color:rgba(255,255,255,.18);color:#eef2f6}
+body:not(.light) button.main:hover{background:rgba(46,100,70,.9)}
+body:not(.light) #pl_go{background:rgba(40,71,102,.85)}
+body:not(.light) .leaflet-container a.call{background:rgba(40,71,102,.85);border:1px solid rgba(255,255,255,.18);color:#eef2f6}
 @media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
 <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="sat" viewBox="0 0 24 24"><path d="m9 9 6 6M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM5 15a4 4 0 0 0 4 4M3 15a6 6 0 0 0 6 6"/></symbol><symbol id="tower" viewBox="0 0 24 24"><path d="M12 11v10M8 21h8M8.5 14.5a5 5 0 0 1 0-7M15.5 7.5a5 5 0 0 1 0 7M5.6 17.4a9 9 0 0 1 0-12.8M18.4 4.6a9 9 0 0 1 0 12.8"/><circle cx="12" cy="11" r="1"/></symbol><symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></symbol><symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
@@ -755,4 +763,6 @@ $("pl_x").onclick=playClose;$("pl_show").onclick=()=>{const on=document.body.cla
 $("pl_list").onclick=()=>{$("pl_clients").hidden=!$("pl_clients").hidden};
 if(map)map.on("dragstart",()=>{if(P){P.follow=false;$("pl_follow").checked=false}});
 gas();load().then(places);setInterval(()=>{const t=now();if($("day").max!=t){if($("day").value==$("day").max)$("day").value=t;$("day").max=t}if(isToday()&&!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isToday())load()});
+// iPhone показывает нажатие (:active) только при слушателе касаний
+document.addEventListener('touchstart',()=>{},{passive:true});
 </script></body></html>
