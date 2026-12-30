@@ -134,6 +134,19 @@ body:not(.light) button.main,body:not(.light) #pl_go{background:rgba(36,80,56,.8
 body:not(.light) button.main:hover{background:rgba(46,100,70,.9)}
 body:not(.light) #pl_go{background:rgba(40,71,102,.85)}
 body:not(.light) .leaflet-container a.call{background:rgba(40,71,102,.85);border:1px solid rgba(255,255,255,.18);color:#eef2f6}
+/* неподключённые машины прокручиваются сами (30.12.2026) */
+@media(min-width:761px){.freelist{max-height:min(300px,36vh);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-gutter:stable}
+.freelist::-webkit-scrollbar{width:7px}.freelist::-webkit-scrollbar-thumb{background:#5b78a8;border-radius:99px}.freelist::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:99px}}
+/* шапка панели (дата, счётчики) стоит, крутятся только машины; и на узком экране (30.12.2026) */
+#list{overscroll-behavior:contain;min-height:0}
+@media(max-width:760px){body{grid-template:auto 36vh minmax(0,1fr)/minmax(0,1fr)}aside{display:flex;flex-direction:column;overflow:hidden}aside .top{flex:none}#list{overflow:auto;flex:1}}
+/* все машины одинаковыми стеклянными карточками, при наведении светятся (30.12.2026) */
+.free{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--k);border-radius:18px;padding:10px 12px;margin:0 2px 8px;justify-content:space-between;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 14px rgba(0,0,0,.22);transition:box-shadow .15s,border-color .15s}
+.free .no{color:var(--ink)}
+.car{transition:box-shadow .15s,border-color .15s}
+.car:hover,.free:hover,.car:focus-within,.free:focus-within,.car:active,.free:active{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.freelist{padding:4px 8px 4px 4px}
+@media(max-width:760px){.freelist{padding:4px 0}}
 @media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
 <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="sat" viewBox="0 0 24 24"><path d="m9 9 6 6M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM5 15a4 4 0 0 0 4 4M3 15a6 6 0 0 0 6 6"/></symbol><symbol id="tower" viewBox="0 0 24 24"><path d="M12 11v10M8 21h8M8.5 14.5a5 5 0 0 1 0-7M15.5 7.5a5 5 0 0 1 0 7M5.6 17.4a9 9 0 0 1 0-12.8M18.4 4.6a9 9 0 0 1 0 12.8"/><circle cx="12" cy="11" r="1"/></symbol><symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></symbol><symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
@@ -560,8 +573,8 @@ function draw(){
  if(cars.length&&!act.length&&t)out.push(el("div","nil","Ни один телефон не подключён. Подключить его можно на карте Mac."));
  out.push(...vis.map(card));if(!vis.length&&(act.length||!t)&&cars.length)out.push(el("div","nil",t?"Таких машин сейчас нет.":"За этот день сигналов не было."));
  if(free.length){const d=el("details"),s=el("summary","",(t?"Не подключены: ":"Без данных за день: ")+free.length);d.open=freeOpen||t&&!act.length;s.onclick=()=>{freeOpen=!d.open};d.append(s);
-  free.forEach(c=>{const r=el("div","free"),n=el("div");r.style.setProperty("--k",hue(c));n.append(el("div","no",c.id),el("div","md",c.model));r.append(n);if(false){const b=but("Подключить",()=>open_(c.id));b.dataset.k="c-"+c.id;b.setAttribute("aria-label","Подключить "+c.id);r.append(b)}d.append(r)});out.push(d)}
- $("list").replaceChildren(...out);if(f){const e=[...document.querySelectorAll("[data-k]")].find(e=>e.dataset.k==f);if(e)e.focus({preventScroll:true})}
+  free.forEach(c=>{const r=el("div","free"),n=el("div");r.style.setProperty("--k",hue(c));n.append(el("div","no",c.id),el("div","md",c.model));r.append(n);if(false){const b=but("Подключить",()=>open_(c.id));b.dataset.k="c-"+c.id;b.setAttribute("aria-label","Подключить "+c.id);r.append(b)}d.append(r)});const w=el("div","freelist");w.append(...[...d.children].slice(1));d.append(w);out.push(d)}
+ const fy=document.querySelector(".freelist")?.scrollTop||0;$("list").replaceChildren(...out);const fw=document.querySelector(".freelist");if(fw)fw.scrollTop=fy;if(f){const e=[...document.querySelectorAll("[data-k]")].find(e=>e.dataset.k==f);if(e)e.focus({preventScroll:true})}
  if(!map)return;const on=vis.filter(at);
  for(const id in pins)if(!on.some(c=>c.id==id)){pins[id].remove();delete pins[id]}
  for(const id in rings)if(!on.some(c=>c.id==id&&at(c)==c.near)){rings[id].remove();delete rings[id]}
@@ -765,4 +778,5 @@ if(map)map.on("dragstart",()=>{if(P){P.follow=false;$("pl_follow").checked=false
 gas();load().then(places);setInterval(()=>{const t=now();if($("day").max!=t){if($("day").value==$("day").max)$("day").value=t;$("day").max=t}if(isToday()&&!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isToday())load()});
 // iPhone показывает нажатие (:active) только при слушателе касаний
 document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener("touchstart",()=>{},{passive:true});
 </script></body></html>
