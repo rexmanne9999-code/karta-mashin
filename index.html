@@ -62,7 +62,7 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
  .tools .w{display:none}.tools button{padding:0;width:44px;min-height:44px}.top,#list{padding-left:12px;padding-right:12px}.day button,.day input{min-height:44px}#list,aside{overflow:visible}aside{display:block;overflow:auto}}
 .place{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}.place b{display:block;font-size:17px}.place.no b{color:var(--nogps)}.place span{display:block;white-space:normal;margin-top:3px;font-size:14px;color:var(--ink2)}.place div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}.place code{flex:1 1 auto;font:600 15px/1.3 inherit;font-family:inherit;color:var(--ink);user-select:all;white-space:nowrap}.place button{min-height:44px;font-size:14px;white-space:nowrap}
 .warnc{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--nogps);border:1px solid var(--nogps)}
-#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
+#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}.new{width:max-content;margin-bottom:6px;padding:1px 8px;border-radius:99px;background:#fde047;color:#422006;font-size:12px;font-weight:600}.leaflet-popup-content hr{border:0;border-top:1px solid var(--line);margin:12px 0}@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
 <symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
 <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
@@ -356,7 +356,7 @@ const KARTA = (() => {
     });
   }
   function named(list) {
-    return list.map((s) => { let best = null, d = 151; for (const p of S.places) { const x = dist([s.lat, s.lon], p); if (x < d) { d = x; best = p; } } return Object.assign(s, { name: best && d <= 150 ? best[2] : "" }); });
+    return list.map((s) => { let best = null, d = 151; for (const p of S.places) { if (p[6]) continue; const x = dist([s.lat, s.lon], p); if (x < d) { d = x; best = p; } } return Object.assign(s, { name: best && d <= 150 ? best[2] : "" }); });
   }
 
   // ---------- файл с Mac ----------
@@ -365,7 +365,7 @@ const KARTA = (() => {
   function open(first) {
     $("st_no").hidden = first; $("st_del").hidden = first; $("st_err").textContent = "";
     $("st_h").textContent = first ? "Карта машин" : "Настройки карты";
-    $("st_t").textContent = first ? "Выберите файл karta_iphone.json, который пришёл с Mac. В нём клиенты и ключ, он останется только в этом телефоне." : "Клиентов в карте: " + S.places.filter((p) => p[2] !== "База").length + ". Чтобы обновить их, выберите новый файл karta_iphone.json с Mac.";
+    $("st_t").textContent = first ? "Выберите файл karta_iphone.json, который пришёл с Mac. В нём клиенты и ключ, он останется только в этом телефоне." : "Клиентов в карте: " + S.places.filter((p) => p[2] !== "База" && !p[6]).length + ". Чтобы обновить их, выберите новый файл karta_iphone.json с Mac.";
     $("st_icon").hidden = !first || navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || !/iPhone|iPad|Android/.test(navigator.userAgent);
     $("st_how").textContent = /Android/.test(navigator.userAgent) ? "меню ⋮ → «Добавить на главный экран»." : "«Поделиться» → «На экран „Домой“».";
     if (!D.open) D.showModal();
@@ -523,18 +523,19 @@ function pick(id){sel=sel==id?null:id;trip=null;draw();path(true).catch(()=>{})}
 /* Клиенты и база: серые точки, чтобы не спорить с цветом машин; имена видны, когда карта приближена */
 let pts=[],lay=null,showP=true;try{showP=localStorage.getItem("klienty")!="0"}catch(e){}
 function names(){if(!map||!lay)return;const b=map.getBounds(),box=[];pts.forEach(p=>{if(p.t){p.t.remove();p.t=null}});if(!showP||map.getZoom()<14)return;
- pts.forEach(p=>{if(!b.contains(p.ll))return;const t=L.tooltip({permanent:true,direction:"right",offset:[8,0],className:"nm"}).setLatLng(p.ll).setContent(el("span","",p.name)).addTo(map),r=t.getElement().getBoundingClientRect();
+ pts.forEach(p=>{if(p.hide||!b.contains(p.ll))return;const t=L.tooltip({permanent:true,direction:"right",offset:[8,0],className:"nm"}).setLatLng(p.ll).setContent(el("span","",p.name)).addTo(map),r=t.getElement().getBoundingClientRect();
   if(box.some(q=>r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom))t.remove();else{p.t=t;box.push(r)}})} // имя, которому нет места, видно по нажатию на точку
 function people(){if(!lay)return;$("who_").setAttribute("aria-pressed",showP);if(showP)lay.addTo(map);else lay.remove();names()}
 function call(n){const d=n.replace(/\D/g,""),a=el("a","call"),i=el("span");i.innerHTML='<svg class="i" aria-hidden="true"><use href="#ring"/></svg>';a.href="tel:"+(d.length==10?"+38"+d:d.length==12?"+"+d:d);a.append(i.firstChild,d.length==10?d.replace(/(...)(...)(..)(..)/,"$1 $2 $3 $4"):n);a.setAttribute("aria-label","Позвонить "+n);
  const full=d.length==10?"38"+d:d.length==12?d:"",w=el("div");w.append(a);if(!full)return w;
  const m=el("div","msgs");[["WhatsApp","whatsapp://send?phone="+full],["Telegram","tg://resolve?phone="+full],["Viber","viber://chat?number=%2B"+full]].forEach(([k,u])=>{const x=el("a","msg",k);x.href=u;x.setAttribute("aria-label","Открыть чат в "+k+": "+n);m.append(x)});w.append(m);return w}
 async function places(){if(!map)return;let r;try{r=(await api("/api/places")).places}catch(e){return}
- lay=L.layerGroup();r.forEach(([a,o,name,city,phones,check])=>{const base=name=="База",ll=L.latLng(a,o),pop=el("div");pop.append(el("b","",name),el("br"),el("small","",base?"Отсюда выезжают машины":city));
+ lay=L.layerGroup();const same={};r.forEach(([a,o,name,city,phones,check,fresh])=>{const base=name=="База",ll=L.latLng(a,o),pop=el("div");pop.append(el("b","",name),el("br"),el("small","",base?"Отсюда выезжают машины":city));if(fresh)pop.prepend(el("div","new","Ещё не наш клиент"));
   if(!base){if(check)pop.append(el("div","chk","Номер надо проверить"));(phones||[]).forEach(n=>pop.append(call(n)));if((phones||[]).length)pop.append(el("div","nt tip","В чате нажмите трубку"));if(!(phones||[]).length)pop.append(el("div","nt","Телефона в базе нет"))}
   if(base){const h=el("div","base");h.innerHTML='<svg class="i" aria-hidden="true"><use href="#home"/></svg>';L.marker(ll,{icon:L.divIcon({html:h,className:"",iconSize:[30,30]}),title:"База",alt:"База"}).bindPopup(pop,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(map);return}
-  L.circleMarker(ll,{radius:6,color:"#0b1120",weight:2,fillColor:"#cbd5e1",fillOpacity:1,bubblingMouseEvents:false}).bindPopup(pop,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(lay);pts.push({ll,name,t:null})});
- if(!pts.length)return;$("who_").hidden=false;$("who_").lastChild.textContent="Клиенты: "+pts.length;people();map.on("moveend",names);
+  const k=a+","+o+","+!!fresh,p={ll,name,t:null,fresh,first:name,more:0},g=same[k];pts.push(p);if(g){p.hide=true;g.p.more++;g.p.name=g.p.first+" +"+g.p.more;g.pop.append(el("hr"),...pop.childNodes);return}same[k]={pop,p}; /* все на одном месте (павильон, общий адрес) — одна точка со списком */
+  L.circleMarker(ll,{radius:6,color:"#0b1120",weight:2,fillColor:fresh?"#fde047":"#cbd5e1",fillOpacity:1,bubblingMouseEvents:false}).bindPopup(pop,{maxHeight:fresh?230:300,autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(lay)});
+ if(!pts.length)return;$("who_").hidden=false;$("who_").lastChild.textContent="Клиенты: "+pts.filter(p=>!p.fresh).length+(pts.some(p=>p.fresh)?", новые: "+pts.filter(p=>p.fresh).length:"");people();map.on("moveend",names);
  if(!fitted&&!cars.some(c=>c.last))map.fitBounds(L.latLngBounds(pts.map(p=>p.ll)),{padding:[40,40]})}
 $("who_").onclick=()=>{showP=!showP;people();try{localStorage.setItem("klienty",showP?"1":"0")}catch(e){}};
 let busy=false;
