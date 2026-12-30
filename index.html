@@ -62,9 +62,36 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
  .tools .w{display:none}.tools button{padding:0;width:44px;min-height:44px}.top,#list{padding-left:12px;padding-right:12px}.day button,.day input{min-height:44px}#list,aside{overflow:visible}aside{display:block;overflow:auto}}
 .place{margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}.place b{display:block;font-size:17px}.place.no b{color:var(--nogps)}.place span{display:block;white-space:normal;margin-top:3px;font-size:14px;color:var(--ink2)}.place div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}.place code{flex:1 1 auto;font:600 15px/1.3 inherit;font-family:inherit;color:var(--ink);user-select:all;white-space:nowrap}.place button{min-height:44px;font-size:14px;white-space:nowrap}
 .warnc{margin:8px 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;color:var(--nogps);border:1px solid var(--nogps)}
-#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}.new{width:max-content;margin-bottom:6px;padding:1px 8px;border-radius:99px;background:#fde047;color:#422006;font-size:12px;font-weight:600}.leaflet-popup-content hr{border:0;border-top:1px solid var(--line);margin:12px 0}@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
+#net{margin-top:6px;font-size:13px;color:var(--mut);line-height:1.4}.new{width:max-content;margin-bottom:6px;padding:1px 8px;border-radius:99px;background:#fde047;color:#422006;font-size:12px;font-weight:600}.leaflet-popup-content hr{border:0;border-top:1px solid var(--line);margin:12px 0}.pl-car{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:#0b1120;border:3px solid #0b1120;box-shadow:0 0 0 2px var(--k),0 2px 10px #000a}
+body.play .pin,body.play .tools,body.play .okko-mark{display:none}
+#player,#link,#pl_card,#pl_clients,#pl_wait{position:absolute;z-index:950;background:rgba(13,17,23,.93);border:1px solid rgba(255,255,255,.1);border-radius:12px;font-variant-numeric:tabular-nums}
+#player{left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom,0px));padding:10px 12px}#player .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#player button{min-height:44px}#pl_go{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600;min-width:112px}
+#pl_rate{display:flex;gap:4px}#pl_rate button{padding:0}#player button[aria-pressed=true]{border-color:var(--cyan);background:rgba(34,211,238,.14)}
+#pl_seek{flex:1;min-width:120px;height:32px;accent-color:#3b82f6}.pl-t{font-size:13px;color:var(--mut)}#player label{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;color:var(--ink2);white-space:nowrap}#player label input{width:18px;height:18px;accent-color:#3b82f6}
+#pl_rate button{width:44px}#pl_x{padding:0;width:44px}#player label,#pl_list,#pl_show{font-size:14px}#pl_list,#pl_show{padding:0 10px}
+.pl-nums{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px;align-items:baseline}.pl-nums span{white-space:nowrap;color:var(--mut);font-size:13px}.pl-nums b{color:var(--ink);font-size:20px;margin-right:3px}.pl-nums .who b{font-size:16px}
+#link{top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:min(340px,calc(100% - 68px));padding:8px 10px 6px;pointer-events:none;--c:#22c55e}
+#link .row{display:grid;grid-template-columns:30px 1fr 30px 1fr 30px 1fr 30px;align-items:center}#link .n{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);color:var(--ink)}
+#link .w{height:2px;margin:0 3px;background:radial-gradient(circle,var(--c) 3px,transparent 3.5px) 0 50%/16px 8px repeat-x;height:8px;opacity:.9}#link.run .w{animation:dots .8s linear infinite}#link.flush .w{animation-duration:.2s}@keyframes dots{to{background-position:16px 50%}}
+#link .cap{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;font-size:11px;line-height:1.25;color:var(--mut);text-align:center}#link .cap span:first-child{text-align:left}#link .cap span:last-child{text-align:right}
+#link .src{display:grid;gap:4px}#lk_n0{opacity:.35}#link[data-s=net] #lk_n0,#link[data-s=fake] #lk_n0{opacity:1;border-color:var(--c);color:var(--c)}#link[data-s=gps] #lk_n1{border-color:var(--c);color:var(--c)}
+#link[data-s=net] #lk_n1,#link[data-s=fake] #lk_n1,#link[data-s="?"] #lk_n1,#link[data-s=lost] #lk_n1{color:var(--nogps);border-color:var(--nogps);opacity:.65}#link[data-s=fake] #lk_sat{color:var(--nogps)}
+#link[data-s=lost] #lk_w2,#link[data-s=lost] #lk_w3{animation:none;background:linear-gradient(var(--nogps),var(--nogps)) 0 50%/100% 1px no-repeat;opacity:.35}#link[data-s=lost] #lk_cloud{color:var(--nogps)}#link[data-s="?"] .w{animation:none;opacity:.3}
+#lk_src{margin-top:5px;font-size:13px;text-align:center;color:var(--ink);font-weight:600}
+#pl_card a.call{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;margin-top:6px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;white-space:nowrap}#pl_clients a.call{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-right:12px;color:var(--ink);white-space:nowrap}
+#pl_x{position:absolute;right:8px;top:6px;min-height:40px!important}.pl-nums{padding-right:48px}
+#pl_card{left:12px;top:calc(140px + env(safe-area-inset-top,0px));width:min(300px,calc(100% - 24px));padding:10px 12px;pointer-events:auto}#pl_card b,#pl_card span{display:block}#pl_card span{color:var(--ink2);font-size:14px}
+#pl_clients{left:12px;top:12px;bottom:200px;width:min(330px,calc(100% - 24px));overflow:auto;padding:10px 12px;z-index:1001}.pl-row{border-top:1px solid var(--line);padding:6px 0}.pl-row>button{display:block;width:100%;text-align:left;white-space:normal;border:0;background:none;padding:4px 0}.pl-row>button b,.pl-row>button small{display:block}.pl-row small{color:var(--mut)}.pl-row.was small{color:var(--go)}
+.pl-told{margin-top:10px;font-size:13px;color:var(--ink2)}.pl-told.was{color:var(--go)}
+#pl_wait{left:12px;bottom:150px;padding:6px 10px;font-size:13px;color:var(--mut)}
+body.play.show{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.play.show header,body.play.show aside{display:none}body.play.show .box{grid-column:1;grid-row:1}body.play.show #pl_wait{display:none}
+@media(max-width:760px){body.play{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.play header,body.play aside{display:none}body.play .box{grid-column:1;grid-row:1}
+ #player{left:8px;right:8px;padding:8px}#player .r{gap:6px}#pl_seek{flex-basis:100%;order:-1}.pl-nums{gap:10px}.pl-nums b{font-size:18px}#pl_card{top:calc(184px + env(safe-area-inset-top,0px))}#pl_clients{bottom:290px}#pl_wait{bottom:auto;top:calc(172px + env(safe-area-inset-top,0px));left:8px}#pl_show{display:none}}
+.more .playb{width:100%;min-height:44px;margin-bottom:8px;background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}.more .playb:hover{background:#3b82f6}
+@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
-<symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="sat" viewBox="0 0 24 24"><path d="m9 9 6 6M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM5 15a4 4 0 0 0 4 4M3 15a6 6 0 0 0 6 6"/></symbol><symbol id="tower" viewBox="0 0 24 24"><path d="M12 11v10M8 21h8M8.5 14.5a5 5 0 0 1 0-7M15.5 7.5a5 5 0 0 1 0 7M5.6 17.4a9 9 0 0 1 0-12.8M18.4 4.6a9 9 0 0 1 0 12.8"/><circle cx="12" cy="11" r="1"/></symbol><symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></symbol><symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
 <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol><symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="fit" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></symbol>
@@ -74,7 +101,14 @@ dialog select{width:100%;height:46px;padding:0 10px;border:1px solid var(--line)
 <button id="add" class="ico" style="width:44px;min-height:44px" aria-label="Настройки"><svg class="i" aria-hidden="true"><use href="#gear"/></svg></button></header>
 <aside aria-label="Машины"><div class="top"><div class="day"><button class="ico" id="prev" aria-label="День раньше"><svg class="i" aria-hidden="true"><use href="#left"/></svg></button><input type="date" id="day" aria-label="День"><button class="ico" id="next" aria-label="День позже"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button><button id="today">Сегодня</button></div>
 <div class="chips" id="chips" hidden></div><div id="sum"></div><div id="net" hidden></div></div><div id="list"></div></aside>
-<div class="box"><div id="map"></div><div class="tools"><button id="all" aria-label="Показать все машины"><svg class="i" aria-hidden="true"><use href="#fit"/></svg><span class="w">Все машины</span></button><button id="who_" aria-pressed="true" hidden aria-label="Показать клиентов"><svg class="i" aria-hidden="true"><use href="#pinp"/></svg><span class="w"></span></button><button id="okko" aria-pressed="true" aria-label="Показать заправки ОККО"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 11h10M14 8h3l3 3v7a1.5 1.5 0 0 1-3 0v-3h-3"/></svg><span class="w">ОККО</span></button><button id="tone" aria-label="Светлая или тёмная карта"><svg class="i" aria-hidden="true"><use href="#sun"/></svg><span class="w"></span></button></div><div id="err" role="alert" hidden></div></div>
+<div class="box"><div id="map"></div>
+<div id="link" hidden data-s="?" aria-label="Как идёт связь"><div class="row"><span class="src"><span class="n" id="lk_n1"><svg class="i" aria-hidden="true"><use href="#sat"/></svg></span><span class="n" id="lk_n0"><svg class="i" aria-hidden="true"><use href="#tower"/></svg></span></span><span class="w" id="lk_w1"></span><span class="n"><svg class="i" aria-hidden="true"><use href="#phone"/></svg></span><span class="w" id="lk_w2"></span><span class="n"><svg class="i" aria-hidden="true"><use href="#cloud"/></svg></span><span class="w" id="lk_w3"></span><span class="n"><svg class="i" aria-hidden="true"><use href="#screen"/></svg></span></div>
+<div class="cap"><span id="lk_sat">Спутники GPS</span><span>Телефон в машине <b id="lk_car"></b></span><span id="lk_cloud">Облако, Бельгия</span><span>Диспетчер</span></div><div id="lk_src"></div></div>
+<div id="pl_card" hidden role="status"></div><div id="pl_clients" hidden></div><div id="pl_wait" hidden></div>
+<div id="player" hidden><button id="pl_x" aria-label="Закрыть плеер"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button><div class="pl-nums"><span class="who"><b id="pl_car"></b><span id="pl_day"></span></span><span><b id="pl_time"></b></span><span><b id="pl_speed"></b>км/ч</span><span><b id="pl_km"></b>км</span><span>батарея <b id="pl_bat"></b></span></div>
+<div class="r"><button id="pl_go"></button><span class="pl-t" id="pl_from"></span><input type="range" id="pl_seek" step="1" aria-label="Время смены"><span class="pl-t" id="pl_to"></span></div>
+<div class="r"><span id="pl_rate" role="group" aria-label="Скорость показа: 1x — минута пути за секунду" title="1x: минута пути за секунду"><button data-r="1">1x</button><button data-r="5">5x</button><button data-r="10">10x</button><button data-r="25">25x</button></span><label><input type="checkbox" id="pl_follow">Следить за машиной</label><button id="pl_list"></button><button id="pl_show" aria-pressed="false">Презентация</button></div></div>
+<div class="tools"><button id="all" aria-label="Показать все машины"><svg class="i" aria-hidden="true"><use href="#fit"/></svg><span class="w">Все машины</span></button><button id="who_" aria-pressed="true" hidden aria-label="Показать клиентов"><svg class="i" aria-hidden="true"><use href="#pinp"/></svg><span class="w"></span></button><button id="okko" aria-pressed="true" aria-label="Показать заправки ОККО"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 11h10M14 8h3l3 3v7a1.5 1.5 0 0 1-3 0v-3h-3"/></svg><span class="w">ОККО</span></button><button id="tone" aria-label="Светлая или тёмная карта"><svg class="i" aria-hidden="true"><use href="#sun"/></svg><span class="w"></span></button></div><div id="err" role="alert" hidden></div></div>
 <dialog id="dlg" aria-labelledby="dh"><h2 id="dh">Подключить телефон к машине</h2>
 <div id="s1"><label for="car">Какая машина</label><select id="car"></select><label for="kind">Какой телефон</label><select id="kind"><option value="">Выберите: Android или iPhone</option><option value="a">Android</option><option value="i">iPhone</option></select><div class="btns"><button id="c1">Закрыть</button><button class="main" id="get">Показать квадратик</button></div></div>
 <div id="s2" hidden><div class="qr"><div id="qr" role="img" aria-label="Квадратик для подключения телефона"></div><div><div class="qc" id="who"></div>
@@ -191,6 +225,8 @@ const KARTA = (() => {
     }
     const r = body.rough, near = Array.isArray(r) && r.length === 4 && r.every(num) && ukraine(r[0], r[1]) && r[3] >= 0 && r[3] <= 600 ? { ts: Math.floor(at - r[3]), lat: r[0], lon: r[1], acc: Math.max(1, Math.round(r[2])) } : null;
     if (near && near.acc <= HINT_ACC) b.rough.push([near.ts, near.lat, near.lon, near.acc]); // только для стоянок
+    const sk = body.sats;
+    b.tele.push([Math.floor(at), num(body.battery) && body.battery >= 0 && body.battery <= 100 ? Math.round(body.battery) : null, sk && num(sk.used) ? sk.used : -1, fake ? 1 : 0]); // для плеера дня
     if (!live) return;
     b.seen = Math.floor(at); b.on = !!body.on; b.bat = num(body.battery) && body.battery >= 0 && body.battery <= 100 ? Math.round(body.battery) : null;
     b.clock = [at, by !== 0 || num(body.wall) && Math.abs(body.wall - at) > 120]; b.fake = fake ? at : 0; b.near = near;
@@ -212,6 +248,7 @@ const KARTA = (() => {
     const old = now() - KEEP, seen = new Set();
     b.pts = b.pts.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
     seen.clear(); b.rough = b.rough.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
+    seen.clear(); b.tele = b.tele.filter((p) => p[0] > old && !seen.has(p[0]) && seen.add(p[0])).sort((x, y) => x[0] - y[0]);
   }
   let count = 0;
   const say = () => { if (count > PAGE) $("upd").textContent = "Загружаю путь: " + count; };
@@ -220,7 +257,7 @@ const KARTA = (() => {
     let b = boxes[box];
     if (!b) { b = await get("box:" + box) || { pts: [], last: "", from: 0 }; boxes[box] = b; }
     b.car = car; b.key = key; b.id = id;
-    if (!b.up || !b.rough) { b.up = {}; b.rough = []; b.from = 0; b.back = ""; } // прежняя версия этого не хранила: перечитываем день заново
+    if (!b.up || !b.rough || !b.tele) { b.up = {}; b.rough = []; b.tele = []; b.from = 0; b.back = ""; } // прежняя версия этого не хранила: перечитываем день заново
     if (!b.from) { b.from = from; b.last = ""; }
     let n = 0;
     for (;;) { // новое
@@ -331,6 +368,11 @@ const KARTA = (() => {
     for (const k in boxes) if (boxes[k].car === car) for (const p of boxes[k].rough || []) if (p[0] >= a && p[0] < z && !m.has(p[0])) m.set(p[0], p);
     return [...m.values()].sort((x, y) => x[0] - y[0]);
   }
+  function log(car, a, z) { // заряд и источник сигнала по часам: [когда, батарея, спутников в работе, чужое место]
+    const m = new Map();
+    for (const k in boxes) if (boxes[k].car === car) for (const p of boxes[k].tele || []) if (p[0] >= a && p[0] < z && !m.has(p[0])) m.set(p[0], p);
+    return [...m.values()].sort((x, y) => x[0] - y[0]);
+  }
   function overview(day) {
     const [a, z] = bounds(day), t = now();
     return look.cars.map((c) => {
@@ -395,7 +437,7 @@ const KARTA = (() => {
     if (u.pathname === "/api/track") {
       const r = rows(u.searchParams.get("car"), a, z);
       const c = track(r)[1];
-      return { points: c.map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), left: left(r, c), stops: named(stops(r, hints(u.searchParams.get("car"), a, z))) };
+      return { points: c.map((x) => [x[0], x[1], x[2], Math.round(x[3]), x[5]]), left: left(r, c), stops: named(stops(r, hints(u.searchParams.get("car"), a, z))), log: log(u.searchParams.get("car"), a, z) };
     }
     await sync(Math.min(a, today()));
     if (!look) return { now: Math.floor(now()), cars: [], cloud: { ok: 0, err } };
@@ -459,6 +501,7 @@ function card(c){const d=el("div","car"+(c.id==sel?" on":"")),b=but(null,()=>pic
  if(L0){const len=s=>s.last&&isToday()&&c.state=="stand"?clock-s.from:s.to-s.from,h=el("div","sh");h.append("Остановки: "+L0.length,el("span","",L0.length?"стоял "+dur(L0.reduce((x,s)=>x+len(s),0)):"от 5 минут"));m.append(h);
   const u=el("ol","stops");L0.forEach((s,i)=>{const b=but(null,()=>{if(map)map.setView([s.lat,s.lon],16)}),w=el("span"),now_=s.last&&isToday()&&c.state=="stand";b.dataset.k="s-"+s.from;w.style.minWidth=0;
    w.append(el("div","t",s.name||"Место на карте"),el("small","",now_?"с "+hm(s.from)+", стоит сейчас":hm(s.from)+"–"+hm(s.to)));b.append(el("span","num",i+1),w,el("span","d",dur(len(s))));const q=el("li");q.append(b);u.append(q)});m.append(u)}
+ if(c.last&&map){const x=but(null,()=>playOpen(c.id).catch(()=>{}),"playb");x.dataset.k="play";x.innerHTML=icon("play")+"Плеер дня";m.append(x)}
  const a=el("div","acts");if(c.last&&map)a.append(but("Показать путь",()=>path(true).catch(()=>{})));
  if(false){const x=but("Отключить телефон",()=>{$("ch").textContent="Отключить слежение за "+c.id+"?";$("yes").onclick=async()=>{try{await api("/api/revoke",{car:c.id});$("cut").close();load()}catch(e){$("cut").close();err("Не удалось отключить")}};$("cut").showModal()},"bad");a.append(x)}
  m.append(a);d.append(m);return d}
@@ -521,7 +564,7 @@ async function path(z){if(!sel){clear();trip=null;return}
  start=L.marker([p[0][1],p[0][2]],{icon:L.divIcon({className:"",html:Object.assign(el("div","a"),{style:"border-color:"+hue(id)}),iconSize:[14,14]}),keyboard:false}).bindTooltip("Начало, "+hm(p[0][0])).addTo(map);
  marks=r.stops.map((s,i)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:"",html:Object.assign(el("div","num",i+1),{style:"border-color:"+hue(id)}),iconSize:[24,24]}),keyboard:false}).bindTooltip((s.name||"Остановка")+", "+hm(s.from)+"–"+hm(s.to)).addTo(map));
  if(z)fit(line.getBounds(),16)}
-function pick(id){sel=sel==id?null:id;trip=null;draw();path(true).catch(()=>{})}
+function pick(id){if(P)playClose();sel=sel==id?null:id;trip=null;draw();path(true).catch(()=>{})}
 /* Клиенты и база: серые точки, чтобы не спорить с цветом машин; имена видны, когда карта приближена */
 let pts=[],lay=null,showP=true;try{showP=localStorage.getItem("klienty")!="0"}catch(e){}
 function names(){if(!map||!lay)return;const b=map.getBounds(),box=[];pts.forEach(p=>{if(p.t){p.t.remove();p.t=null}});if(!showP||map.getZoom()<14)return;
@@ -531,7 +574,7 @@ function people(){if(!lay)return;$("who_").setAttribute("aria-pressed",showP);if
 function call(n){const d=n.replace(/\D/g,""),a=el("a","call"),i=el("span");i.innerHTML='<svg class="i" aria-hidden="true"><use href="#ring"/></svg>';a.href="tel:"+(d.length==10?"+38"+d:d.length==12?"+"+d:d);a.append(i.firstChild,d.length==10?d.replace(/(...)(...)(..)(..)/,"$1 $2 $3 $4"):n);a.setAttribute("aria-label","Позвонить "+n);
  const full=d.length==10?"38"+d:d.length==12?d:"",w=el("div");w.append(a);if(!full)return w;
  const m=el("div","msgs");[["WhatsApp","whatsapp://send?phone="+full],["Telegram","tg://resolve?phone="+full],["Viber","viber://chat?number=%2B"+full]].forEach(([k,u])=>{const x=el("a","msg",k);x.href=u;x.setAttribute("aria-label","Открыть чат в "+k+": "+n);m.append(x)});w.append(m);return w}
-async function places(){if(!map)return;let r;try{r=(await api("/api/places")).places}catch(e){return}
+async function places(){if(!map)return;let r;try{r=(await api("/api/places")).places}catch(e){return}PL=r;
  lay=L.layerGroup();const same={};r.forEach(([a,o,name,city,phones,check,fresh])=>{const base=name=="База",ll=L.latLng(a,o),pop=el("div");pop.append(el("b","",name),el("br"),el("small","",base?"Отсюда выезжают машины":city));if(fresh)pop.prepend(el("div","new","Ещё не наш клиент"));
   if(!base){if(check)pop.append(el("div","chk","Номер надо проверить"));(phones||[]).forEach(n=>pop.append(call(n)));if((phones||[]).length)pop.append(el("div","nt tip","В чате нажмите трубку"));if(!(phones||[]).length)pop.append(el("div","nt","Телефона в базе нет"))}
   if(base){const h=el("div","base");h.innerHTML='<svg class="i" aria-hidden="true"><use href="#home"/></svg>';L.marker(ll,{icon:L.divIcon({html:h,className:"",iconSize:[30,30]}),title:"База",alt:"База"}).bindPopup(pop,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(map);return}
@@ -542,9 +585,9 @@ async function places(){if(!map)return;let r;try{r=(await api("/api/places")).pl
 $("who_").onclick=()=>{showP=!showP;people();try{localStorage.setItem("klienty",showP?"1":"0")}catch(e){}};
 let busy=false;
 let cloudNet=null;const mb=b=>{const f=(x,u)=>x.toLocaleString("ru",{maximumFractionDigits:x<10?1:0})+"\u00a0"+u;return b<1e6?f(b/1e3,"КБ"):b<1e9?f(b/1e6,"МБ"):f(b/1e9,"ГБ")};
-async function load(z){if(busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;await roadKm(d);if(d!=$("day").value)return;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
+async function load(z){if(P||busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;await roadKm(d);if(d!=$("day").value)return;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
  catch(e){$("upd").textContent="Не получилось обновить";err("Не получилось посчитать путь. Закройте карту и откройте снова.")}finally{busy=false}}
-function go(v){$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
+function go(v){if(P)playClose();$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
 const shift=n=>{const d=new Date($("day").value+"T12:00");d.setDate(d.getDate()+n);go(iso(d))};
 $("day").onchange=()=>go($("day").value||now());$("today").onclick=()=>go(now());$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
 let poll=0;
@@ -564,6 +607,100 @@ const OKKO=[[44.49483,34.12913,""],[45.35563,28.84082,""],[45.36074,28.81534,"1-
 function gas(){if(!map)return;const b=$("okko");let on=true;try{on=localStorage.getItem("okko")!="0"}catch(e){}
  map.createPane("gas").style.zIndex=350;const layer=L.layerGroup(),far=()=>map.getContainer().classList.toggle("far",map.getZoom()<10),show=()=>{b.setAttribute("aria-pressed",on);if(on)layer.addTo(map);else layer.remove()};
  OKKO.forEach(([a,o,ad])=>{const p=el("div");p.append(el("b","","Заправка ОККО"),el("br"),el("small","",ad||a+", "+o));L.marker([a,o],{pane:"gas",title:"Заправка ОККО",alt:"Заправка ОККО",keyboard:false,icon:L.divIcon({className:"",iconSize:[22,22],html:'<div class="okko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 11h10M14 8h3l3 3v7a1.5 1.5 0 0 1-3 0v-3h-3"/></svg></div>'})}).bindPopup(p,{autoPanPaddingTopLeft:[12,70],autoPanPaddingBottomRight:[12,24]}).addTo(layer)});
- map.on("zoomend",far);far();show();b.onclick=()=>{on=!on;show();try{localStorage.setItem("okko",on?"1":"0")}catch(e){}}}
+ map.on("zoomend",far);far();show();gasOff=off=>{if(off)layer.remove();else show()};b.onclick=()=>{on=!on;show();try{localStorage.setItem("okko",on?"1":"0")}catch(e){}}}
+/* ---------- Плеер дня: проигрывает записанный путь. Ничего не достраивает сверх того, что уже есть на карте ---------- */
+let P=null,PL=[];
+const PASS=150,sec=t=>new Date(t*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const icon=(id)=>'<svg class="i" aria-hidden="true"><use href="#'+id+'"/></svg>';
+/* путь по вершинам: где машина была в каждый момент и сколько км прошла */
+function trail(r){const p=r.points,V=[];let cum=0;
+ p.forEach((b,i)=>{const a=p[i-1];if(!a){V.push([b[0],b[1],b[2],0]);return}
+  const v=gap(a,b)&&road(a,b,gap(a,b)),d=metres(a,b),good=a[4]==b[4]&&d/Math.max(1,b[0]-a[0])*3.6<=170,m=good?(v?Math.max(v[0],d):d):0;
+  let from=r.left&&r.left[i-1]||a[0];r.stops.forEach(s=>{if(s.from<b[0]&&s.to>from)from=s.to});from=Math.max(a[0],Math.min(from,b[0]-1));
+  V.push([from,a[1],a[2],cum]);
+  if(!good){V.push([b[0]-.5,a[1],a[2],cum],[b[0],b[1],b[2],cum]);return} /* новая смена или скачок: без движения */
+  const g=v?[[a[1],a[2]],...v[1],[b[1],b[2]]]:[[a[1],a[2]],[b[1],b[2]]],len=[0];for(let k=1;k<g.length;k++)len.push(len[k-1]+metres([0,...g[k-1]],[0,...g[k]]));
+  const all=len[len.length-1]||1;for(let k=1;k<g.length;k++)V.push([from+(b[0]-from)*len[k]/all,g[k][0],g[k][1],cum+m*len[k]/all]);cum+=m});
+ const e=p.length&&r.left&&r.left[p.length-1],z=V[V.length-1];if(e&&e>z[0])V.push([e,z[1],z[2],cum]); /* стоял на последней точке до конца связи */
+ return V}
+const last=(a,t,key)=>{let l=0,h=a.length-1,x=-1;while(l<=h){const m=l+h>>1;if(key(a[m])<=t){x=m;l=m+1}else h=m-1}return x};
+function where(t){const V=P.v,i=Math.max(0,last(V,t,x=>x[0])),a=V[i],b=V[i+1]||a,f=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):0;
+ return{i,lat:a[1]+(b[1]-a[1])*f,lon:a[2]+(b[2]-a[2])*f,m:a[3]+(b[3]-a[3])*f}}
+/* клиенты, рядом с которыми проехала машина: по тому же пути, что на экране */
+function near_(V,stops){const by=new Map();PL.forEach(([a,o,name,city,phones,check,fresh])=>{if(fresh||name=="База")return;const k=a+","+o;let g=by.get(k);if(!g)by.set(k,g={lat:a,lon:o,who:[]});g.who.push({name,city,phones:phones||[],check})});
+ const out=[];for(const g of by.values()){const kx=111320*Math.cos(g.lat*Math.PI/180),ky=110540;let best=1e9,at=0;
+  for(let i=1;i<V.length;i++){const a=V[i-1],b=V[i],ax=(a[2]-g.lon)*kx,ay=(a[1]-g.lat)*ky,dx=(b[2]-a[2])*kx,dy=(b[1]-a[1])*ky,q=dx*dx+dy*dy,f=q?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/q)):0,d=Math.hypot(ax+dx*f,ay+dy*f);
+   if(d<best-1){best=d;at=a[0]+(b[0]-a[0])*f}}
+  if(best>PASS)continue;
+  const s=stops.find(s=>metres([0,s.lat,s.lon],[0,g.lat,g.lon])<=PASS);out.push({...g,t:s?s.from:at,stop:s||null})}
+ return out.sort((a,b)=>a.t-b.t)}
+const told=c=>c.stop?"Стоял здесь "+dur(c.stop.to-c.stop.from)+", "+hm(c.stop.from)+"–"+hm(c.stop.to):"Проезжал рядом в "+hm(c.t)+", стоянка не записана";
+function clientBox(c){const d=el("div");c.who.forEach((w,i)=>{if(i)d.append(el("hr"));d.append(el("b","",w.name),el("br"),el("small","",w.city||""));if(w.check)d.append(el("div","chk","Номер надо проверить"));w.phones.forEach(n=>d.append(call(n)));if(!w.phones.length)d.append(el("div","nt","Телефона в базе нет"))});
+ d.append(el("div","pl-told"+(c.stop?" was":""),told(c)));return d}
+function source(t){const i=last(P.log,t,x=>x[0]),l=P.log[i];
+ if(!l||t-l[0]>120&&!P.log[i+1])return{k:"?",text:"За это время записей о связи нет"};
+ if(t-l[0]>120)return{k:"lost",text:"Копим в память"};
+ let fake=false,used=-1;for(let j=i;j>=0&&t-P.log[j][0]<=60;j--){fake=fake||P.log[j][3]==1;used=Math.max(used,P.log[j][2])}
+ if(fake)return{k:"fake",text:"РЭБ / фильтр Лимы"};
+ const q=P.r.points[last(P.r.points,t,x=>x[0])];if(used>=4||q&&t-q[0]<=60&&q[3]>0)return{k:"gps",text:"Спутники GPS"}; /* скорость телефон сообщает только по спутникам */
+ return{k:"net",text:"Вышки и Wi-Fi"}}
+function battery_(t){for(let i=last(P.log,t,x=>x[0]);i>=0&&t-P.log[i][0]<=600;i--)if(P.log[i][1]!=null)return P.log[i][1]+"%";return "—"}
+function speed_(t,m){if(P.stops.some(s=>t>=s.from&&t<s.to))return 0;const a=where(Math.max(P.t0,t-60)).m,b=where(Math.min(P.t1,t+60)).m;return Math.round((b-a)/(Math.min(P.t1,t+60)-Math.max(P.t0,t-60)||1)*3.6)}
+function frame(){const t=P.t,w=where(t),ll=[w.lat,w.lon];
+ P.car.setLatLng(ll);
+ if(P.cut!=w.i){P.cut=w.i;P.head=P.v.slice(0,w.i+1).map(x=>[x[1],x[2]])}P.done.setLatLngs([...P.head,ll]);
+ if(P.follow)map.panTo(ll,{animate:false});
+ $("pl_time").textContent=sec(t);$("pl_km").textContent=(w.m/1000).toLocaleString("ru",{minimumFractionDigits:1,maximumFractionDigits:1});
+ const v=speed_(t,w.m);$("pl_speed").textContent=v<3?"0":"≈"+v;$("pl_bat").textContent=battery_(t);
+ const s=source(t),lk=$("link");if(lk.dataset.s!=s.k){if(lk.dataset.s=="lost"&&s.k!="lost")P.flush=performance.now()+1500;lk.dataset.s=s.k}
+ lk.classList.toggle("flush",performance.now()<P.flush);
+ $("lk_src").textContent=s.text;$("lk_sat").textContent=s.k=="fake"?"РЭБ / фильтр Лимы":s.k=="gps"?"Спутники GPS":"Спутники молчат";$("lk_cloud").textContent=s.k=="lost"?"Копим в память":"Облако, Бельгия";
+ $("pl_seek").value=Math.round(t);
+ /* приехали на остановку или проехали мимо клиента — показываем карточку на 2 секунды */
+ while(P.ev<P.events.length&&P.events[P.ev].t<=t){const e=P.events[P.ev++];if(P.playing)popCard(e)}}
+function popCard(e){const c=$("pl_card");c.replaceChildren();
+ if(e.c){const x=e.c;c.append(el("b","",x.who.map(w=>w.name).join(", ")),el("span","",told(x)));x.who.forEach(w=>w.phones.forEach(n=>{const a=call(n).firstChild;c.append(a)}));if(!x.who.some(w=>w.phones.length))c.append(el("span","","Телефона в базе нет"))}
+ else c.append(el("b","",e.s.name||"Остановка"),el("span","","Стоял "+dur(e.s.to-e.s.from)+", "+hm(e.s.from)+"–"+hm(e.s.to)));
+ c.hidden=false;clearTimeout(P.hide);P.hide=setTimeout(()=>c.hidden=true,2000)}
+function seek(t,quiet){P.t=Math.max(P.t0,Math.min(P.t1,t));P.ev=last(P.events,P.t,x=>x.t)+1;P.cut=-1;$("pl_card").hidden=true;frame()}
+function tick(ms){if(!P||!P.playing)return;const dt=Math.min(.1,(ms-(P.ms||ms))/1000);P.ms=ms;P.t=Math.min(P.t1,P.t+dt*60*P.rate);frame();
+ if(P.t>=P.t1)playing(false);else P.raf=requestAnimationFrame(tick)}
+function playing(on){if(!P)return;if(on&&P.t>=P.t1)seek(P.t0);P.playing=on;P.ms=0;cancelAnimationFrame(P.raf);if(on)P.raf=requestAnimationFrame(tick);
+ $("pl_go").replaceChildren();$("pl_go").innerHTML=icon(on?"pause":"play")+"<span>"+(on?"Пауза":"Пуск")+"</span>";$("link").classList.toggle("run",on)}
+function build(keep){const r=P.r,V=trail(r);P.v=V;P.stops=r.stops;P.t0=V[0][0];P.t1=V[V.length-1][0];
+ const cl=near_(V,r.stops);P.clients=cl;
+ const used=new Set(cl.filter(c=>c.stop).map(c=>c.stop));
+ P.events=[...cl.map(c=>({t:c.t,c})),...r.stops.filter(s=>!used.has(s)).map(s=>({t:s.from,s}))].sort((a,b)=>a.t-b.t);
+ P.lay.clearLayers();P.lay.addLayer(L.polyline(V.map(x=>[x[1],x[2]]),{color:"#64748b",weight:4,opacity:.55,interactive:false}));
+ P.done=L.polyline([],{color:"#3b82f6",weight:6,opacity:.95,interactive:false}).addTo(P.lay);
+ cl.forEach(c=>{const m=L.circleMarker([c.lat,c.lon],{radius:8,color:c.stop?"#22c55e":"#e2e8f0",weight:3,fillColor:"#0b1120",fillOpacity:1,bubblingMouseEvents:false}).bindPopup(clientBox(c),{maxHeight:260,autoPanPaddingTopLeft:[12,90],autoPanPaddingBottomRight:[12,190]}).addTo(P.lay);c.m=m});
+ P.car=L.marker([V[0][1],V[0][2]],{icon:L.divIcon({className:"",iconSize:[34,34],html:'<div class="pl-car" style="--k:'+hue(P.id)+'">'+icon("truck")+"</div>"}),zIndexOffset:2000,keyboard:false}).addTo(P.lay);
+ $("pl_seek").min=Math.round(P.t0);$("pl_seek").max=Math.round(P.t1);$("pl_from").textContent=hm(P.t0);$("pl_to").textContent=hm(P.t1);
+ $("pl_list").textContent="Клиенты: "+cl.reduce((n,c)=>n+c.who.length,0);list_();seek(keep||P.t0)}
+function list_(){const u=$("pl_clients");u.replaceChildren(el("div","nt","Зелёный кружок: стоянка записана. Белый: машина проехала не дальше "+PASS+" м, стоянка не записана. Клиенты без точки на карте сюда не попадают."));
+ P.clients.forEach(c=>{const d=el("div","pl-row"+(c.stop?" was":"")),b=but(null,()=>{playing(false);P.follow=false;$("pl_follow").checked=false;seek(c.t);u.hidden=true;map.setView([c.lat,c.lon],15);c.m.openPopup()});
+  b.append(el("b","",c.who.map(w=>w.name).join(", ")),el("small","",told(c)));d.append(b);c.who.forEach(w=>w.phones.forEach(n=>d.append(call(n).firstChild)));u.append(d)});
+ if(!P.clients.length)u.append(el("div","nil","Рядом с путём клиентов из базы нет."))}
+/* отрезки ещё укладываются на дороги: перестраиваем путь, когда пришли новые */
+function roads(){if(!P)return;const n=ROAD.q.size;$("pl_wait").hidden=!n;if(n)$("pl_wait").textContent="Укладываю путь на дороги, осталось отрезков: "+n;
+ if(P.had!=ROAD.mem.size){P.had=ROAD.mem.size;build(P.t)}}
+async function playOpen(id){if(!map)return;const d=$("day").value;let r;try{r=await api("/api/track?car="+encodeURIComponent(id)+"&day="+d)}catch(e){err("Не удалось загрузить путь");return}
+ if(!r.points||r.points.length<2){err("За этот день пути этой машины нет");return}
+ if(!PL.length)try{PL=(await api("/api/places")).places}catch(e){}
+ P={id,r,log:r.log||[],t:0,rate:1,follow:true,playing:false,ev:0,flush:0,had:ROAD.mem.size,lay:L.layerGroup()};
+ document.body.classList.add("play");if(lay)lay.remove();marks.forEach(x=>x.remove());if(line)line.remove();if(start)start.remove();gasOff(true);
+ map.invalidateSize();P.lay.addTo(map);$("player").hidden=$("link").hidden=false;$("pl_clients").hidden=true;$("pl_follow").checked=true;$("pl_car").textContent=id;$("lk_car").textContent=id;
+ $("pl_day").textContent=new Date(d+"T12:00").toLocaleDateString("ru");speedSet(1);playing(false);build();
+ map.setView([P.v[0][1],P.v[0][2]],13,{animate:false});P.roadT=setInterval(roads,1500);roads()}
+function playClose(){if(!P)return;playing(false);clearInterval(P.roadT);clearTimeout(P.hide);P.lay.remove();P=null;document.body.classList.remove("play","show");
+ $("player").hidden=$("link").hidden=$("pl_card").hidden=$("pl_clients").hidden=$("pl_wait").hidden=true;gasOff(false);map.invalidateSize();people();trip=null;load(true)}
+function speedSet(n){P.rate=n;document.querySelectorAll("#pl_rate button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r==n))}
+let gasOff=()=>{};
+$("pl_go").onclick=()=>playing(!P.playing);$("pl_seek").oninput=()=>{seek(+$("pl_seek").value)};
+document.querySelectorAll("#pl_rate button").forEach(b=>b.onclick=()=>speedSet(+b.dataset.r));
+$("pl_follow").onchange=()=>{P.follow=$("pl_follow").checked;if(P.follow)frame()};
+$("pl_x").onclick=playClose;$("pl_show").onclick=()=>{const on=document.body.classList.toggle("show");$("pl_show").setAttribute("aria-pressed",on);$("pl_clients").hidden=true;map.invalidateSize();frame()};
+$("pl_list").onclick=()=>{$("pl_clients").hidden=!$("pl_clients").hidden};
+if(map)map.on("dragstart",()=>{if(P){P.follow=false;$("pl_follow").checked=false}});
 gas();load().then(places);setInterval(()=>{const t=now();if($("day").max!=t){if($("day").value==$("day").max)$("day").value=t;$("day").max=t}if(isToday()&&!document.hidden)load()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isToday())load()});
 </script></body></html>
