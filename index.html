@@ -506,7 +506,7 @@ const KARTA = (() => {
 </script>
 <script>
 const $=i=>document.getElementById(i),ORD={go:0,stand:1,nogps:2,lost:3,off:4,none:5};
-let cars=[],sel=null,fitted=false,line=null,start=null,marks=[],pins={},flt="all",trip=null,freeOpen=false,clock=0;
+let cars=[],sel=null,fitted=false,line=null,start=null,marks=[],pins={},flt="all",trip=null,freeOpen=true,clock=0;
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const now=()=>iso(new Date()),hm=t=>new Date(t*1000).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}),isToday=()=>$("day").value==now();
 const dur=s=>s<3600?Math.max(1,Math.round(s/60))+" мин":s<86400?Math.floor(s/3600)+" ч "+Math.floor(s%3600/60)+" мин":"больше суток",ago=s=>s<60?"только что":dur(s)+(s<86400?" назад":"");
@@ -572,7 +572,7 @@ function draw(){
  $("sum").hidden=!cars.some(c=>c.last);$("today").disabled=$("next").disabled=t;
  if(cars.length&&!act.length&&t)out.push(el("div","nil","Ни один телефон не подключён. Подключить его можно на карте Mac."));
  out.push(...vis.map(card));if(!vis.length&&(act.length||!t)&&cars.length)out.push(el("div","nil",t?"Таких машин сейчас нет.":"За этот день сигналов не было."));
- if(free.length){const d=el("details"),s=el("summary","",(t?"Не подключены: ":"Без данных за день: ")+free.length);d.open=freeOpen||t&&!act.length;s.onclick=()=>{freeOpen=!d.open};d.append(s);
+ if(free.length){const d=el("details"),s=el("summary","",(t?"Не подключены: ":"Без данных за день: ")+free.length);d.open=freeOpen;s.onclick=()=>{freeOpen=!d.open};d.append(s);
   free.forEach(c=>{const r=el("div","free"),n=el("div");r.style.setProperty("--k",hue(c));n.append(el("div","no",c.id),el("div","md",c.model));r.append(n);if(false){const b=but("Подключить",()=>open_(c.id));b.dataset.k="c-"+c.id;b.setAttribute("aria-label","Подключить "+c.id);r.append(b)}d.append(r)});const w=el("div","freelist");w.append(...[...d.children].slice(1));d.append(w);out.push(d)}
  const fy=document.querySelector(".freelist")?.scrollTop||0;$("list").replaceChildren(...out);const fw=document.querySelector(".freelist");if(fw)fw.scrollTop=fy;if(f){const e=[...document.querySelectorAll("[data-k]")].find(e=>e.dataset.k==f);if(e)e.focus({preventScroll:true})}
  if(!map)return;const on=vis.filter(at);
