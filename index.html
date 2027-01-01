@@ -147,7 +147,12 @@ body:not(.light) .leaflet-container a.call{background:rgba(40,71,102,.85);border
 .car:hover,.free:hover,.car:focus-within,.free:focus-within,.car:active,.free:active{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.6),inset 0 1px 0 rgba(255,255,255,.18)}
 .freelist{padding:4px 8px 4px 4px}
 @media(max-width:760px){.freelist{padding:4px 0}}
-.sign{text-align:center;color:rgba(148,163,184,.62);pointer-events:none}.sign small{display:block;font:italic 10px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.08em;opacity:.8}.sign svg{display:block;margin:0 auto;width:118px;height:auto}aside>.sign{flex:none;padding:4px 0 calc(6px + env(safe-area-inset-bottom,0px))}aside>.sign small{display:none}aside>.sign svg{width:104px}@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
+.sign{text-align:center;color:rgba(148,163,184,.62);pointer-events:none}.sign small{display:block;font:italic 10px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.08em;opacity:.8}.sign svg{display:block;margin:0 auto;width:118px;height:auto}aside>.sign{flex:none;padding:4px 0 calc(6px + env(safe-area-inset-bottom,0px))}aside>.sign small{display:none}aside>.sign svg{width:104px}
+/* кнопки клиента светятся так же, как карточки машин слева (01.01.2027) */
+#cl a.call,#cl_list button{border:1px solid transparent;border-radius:10px}
+.leaflet-container a.call,.leaflet-container a.msg,#cl a.call,#cl_list button{transition:box-shadow .15s,border-color .15s}
+.leaflet-container a.call:hover,.leaflet-container a.msg:hover,#cl a.call:hover,#cl_list button:hover,.leaflet-container a.call:focus-visible,.leaflet-container a.msg:focus-visible,#cl a.call:focus-visible,#cl_list button:focus-visible,.leaflet-container a.call:active,.leaflet-container a.msg:active,#cl a.call:active,#cl_list button:active{border-color:#22d3ee;box-shadow:0 0 12px rgba(34,211,238,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+@media(display-mode:standalone){html,body{height:100vh}}#setup .btns{flex-direction:column}#setup .btns button{min-height:48px;white-space:normal}#st_err{color:#fca5a5}#st_err:empty{display:none}</style></head><body>
 <svg hidden><defs>
 <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="sat" viewBox="0 0 24 24"><path d="m9 9 6 6M5 9l4-4 3 3-4 4zM12 16l4-4 3 3-4 4zM5 15a4 4 0 0 0 4 4M3 15a6 6 0 0 0 6 6"/></symbol><symbol id="tower" viewBox="0 0 24 24"><path d="M12 11v10M8 21h8M8.5 14.5a5 5 0 0 1 0-7M15.5 7.5a5 5 0 0 1 0 7M5.6 17.4a9 9 0 0 1 0-12.8M18.4 4.6a9 9 0 0 1 0 12.8"/><circle cx="12" cy="11" r="1"/></symbol><symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></symbol><symbol id="screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
 <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
@@ -614,9 +619,11 @@ const kmh=x=>x+"\u00a0км/ч";
 function speeds(r){const p=r.points,run=[[]];let D=0,T=0;
  p.forEach((b,i)=>{const a=p[i-1];if(!a)return;const from=r.left&&r.left[i-1]||a[0],d=metres(a,b),v=gap(a,b)&&ROAD.mem.get(roadKey(a,b)),m=v&&v[0]?Math.max(v[0],d):d;let t=b[0]-from;
   r.stops.forEach(s=>{t-=Math.max(0,Math.min(b[0],s.to)-Math.max(from,s.from))});
-  if(a[4]!=b[4]||t<10||m/t*3.6<5||m/t*3.6>170){run.push([]);return}D+=m;T+=t;run[run.length-1].push([m,t])});
- const part=(s,i,step,min)=>{let m=0,t=0;for(;i>=0&&i<s.length;i+=step){m+=s[i][0];t+=s[i][1];if(m>=min&&t>=60)return[m/t*3.6,t]}return null},all=run.flatMap(s=>s.map((_,i)=>part(s,i,1,2000)).filter(Boolean)),slow=all.filter(x=>x[1]<=600),s=run[run.length-1],n=part(s,s.length-1,-1,1000);
- return{max:all.length?Math.round(Math.max(...all.map(x=>x[0]))):0,min:slow.length?Math.round(Math.min(...slow.map(x=>x[0]))):0,avg:D>=2000?Math.round(D/T*3.6):0,now:n&&n[1]<=300?Math.round(n[0]):0}}
+  if(a[4]!=b[4]||t<10||m/t*3.6<5||m/t*3.6>170){run.push([]);return}D+=m;T+=t;run[run.length-1].push([m,t,d])});
+ const part=(s,i,step,min,k=0)=>{let m=0,t=0;for(;i>=0&&i<s.length;i+=step){m+=s[i][k];t+=s[i][1];if(m>=min&&t>=60)return[m/t*3.6,t]}return null},all=run.flatMap(s=>s.map((_,i)=>part(s,i,1,2000)).filter(Boolean)),slow=all.filter(x=>x[1]<=600),
+  /* наибольшая — по прямой между записанными точками: достроенная дорога это догадка, она давала лишнюю скорость */
+  top=run.flatMap(s=>s.map((_,i)=>part(s,i,1,2000,2)).filter(Boolean)),s=run[run.length-1],n=part(s,s.length-1,-1,1000);
+ return{max:top.length?Math.round(Math.max(...top.map(x=>x[0]))):0,min:slow.length?Math.round(Math.min(...slow.map(x=>x[0]))):0,avg:D>=2000?Math.round(D/T*3.6):0,now:n&&n[1]<=300?Math.round(n[0]):0}}
 async function roadKm(d){for(const c of cars){if(!c.last||c.km<=0)continue;const k=c.id+d,s=c.last.ts+"/"+c.km;if(ROAD.sig[k]!=s){try{const p=await api("/api/track?car="+encodeURIComponent(c.id)+"&day="+d);ROAD.sig[k]=s;ROAD.pts={...ROAD.pts,[k]:p}}catch(e){continue}}
   const [x,all]=roadSum(ROAD.pts[k].points);c.v=speeds(ROAD.pts[k]);if(clock-c.last.ts>180)c.v.now=0;c.km=Math.round((c.km+x/1000)*10)/10;c.road=Math.round(all/100)/10}}
 async function path(z){if(!sel){clear();trip=null;return}
