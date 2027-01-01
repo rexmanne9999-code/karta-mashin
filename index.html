@@ -270,6 +270,13 @@ const KARTA = (() => {
       const x = await r.text(); down(car || "", x.length); return JSON.parse(x) || {};
     } finally { clearTimeout(t); }
   }
+  async function ack(box) { // как Cloud.ack в oblako.py
+    const u = S.url + "/park/" + S.park + "/" + box + "/m/!ack.json";
+    try {
+      await fetch(u, { method: "DELETE", referrerPolicy: "no-referrer" });
+      await fetch(u + "?print=silent", { method: "PUT", body: JSON.stringify({ c: "ok", t: { ".sv": "timestamp" } }), referrerPolicy: "no-referrer" });
+    } catch (e) { }
+  }
   /** Номера записей в Firebase начинаются со времени: так берём только нужные дни. */
   function idAt(ms) { const A = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"; let s = ""; for (let i = 0; i < 8; i++) { s = A[ms % 64] + s; ms = Math.floor(ms / 64); } return s; }
   const ukraine = (a, o) => a > 44 && a < 52.6 && o > 21.9 && o < 40.5;
@@ -322,13 +329,14 @@ const KARTA = (() => {
     b.car = car; b.key = key; b.id = id;
     if (!b.up || !b.rough || !b.tele) { b.up = {}; b.rough = []; b.tele = []; b.from = 0; b.back = ""; } // прежняя версия этого не хранила: перечитываем день заново
     if (!b.from) { b.from = from; b.last = ""; }
-    let n = 0;
+    let n = 0, fresh = 0;
     for (;;) { // новое
       const q = { orderBy: '"$key"', limitToFirst: PAGE };
       if (b.last) q.startAfter = JSON.stringify(b.last); else q.startAt = JSON.stringify(idAt(b.from));
-      const k = await take(b, await call(box, q, car), true); n += k.length; count += k.length; say();
+      const k = await take(b, await call(box, q, car), true); n += k.length; fresh += k.length; count += k.length; say();
       if (k.length < full(q)) break;
     }
+    if (fresh && !document.hidden) ack(box); // трекер увидит, что открытая карта получила его записи
     while (from < b.from) { // выбрали более ранний день: дочитываем его
       let a = b.back || "";
       const q = { orderBy: '"$key"', limitToFirst: PAGE, endAt: JSON.stringify(idAt(b.from)) };
@@ -665,7 +673,7 @@ $("who_").onclick=()=>clOpen($("cl").hidden);$("cl_x").onclick=()=>clOpen(false)
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&!$("cl").hidden)clOpen(false)});
 let busy=false;
 let cloudNet=null;const mb=b=>{const f=(x,u)=>x.toLocaleString("ru",{maximumFractionDigits:x<10?1:0})+"\u00a0"+u;return b<1e6?f(b/1e3,"КБ"):b<1e9?f(b/1e6,"МБ"):f(b/1e9,"ГБ")};
-async function load(z){if(P||busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d);if(d==$("day").value){cars=r.cars;clock=r.now;await roadKm(d);if(d!=$("day").value)return;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
+async function load(z){if(P||busy&&!z)return;busy=true;const d=$("day").value;try{const r=await api("/api/cars?day="+d+(document.hidden?"":"&look=1"));if(d==$("day").value){cars=r.cars;clock=r.now;await roadKm(d);if(d!=$("day").value)return;cloudNet=r.cloud&&r.cloud.net;draw();await path(z);$("upd").textContent=isToday()?"Обновлено в "+new Date(r.now*1000).toLocaleTimeString("ru")+(r.cloud?" · "+(r.cloud.err||(r.cloud.ok?"облако на связи":"подключаюсь к облаку")):""):"Путь за прошлый день";if(map)err("")}}
  catch(e){$("upd").textContent="Не получилось обновить";err("Не получилось посчитать путь. Закройте карту и откройте снова.")}finally{busy=false}}
 function go(v){if(P)playClose();$("day").value=v>now()?now():v;fitted=false;trip=null;load(true)}
 const shift=n=>{const d=new Date($("day").value+"T12:00");d.setDate(d.getDate()+n);go(iso(d))};
